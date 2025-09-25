@@ -1,0 +1,3221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ Lakan & Co. Salon Privé - Counter System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        }
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+        .notification.success { background: #10b981; }
+        .notification.error { background: #ef4444; }
+        .notification.info { background: #3b82f6; }
+        .customer-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .customer-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .status-waiting { border-left: 4px solid #f59e0b; }
+        .status-in-service { border-left: 4px solid #3b82f6; }
+        .status-ready-payment { border-left: 4px solid #10b981; }
+        .status-completed { border-left: 4px solid #6b7280; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Notification Container -->
+    <div id="notificationContainer"></div>
+
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-6 py-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold">✨ Lakan & Co. Salon Privé</h1>
+                    <p class="text-blue-100">Professional Counter Management System</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm opacity-90" id="currentDateTime"></div>
+                    <div class="text-xl font-bold" id="selectedDateDisplay">Today</div>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-4 gap-4 mt-6 bg-white bg-opacity-10 rounded-lg p-4">
+                <div class="text-center">
+                    <div class="text-2xl font-bold" id="quickWaiting">0</div>
+                    <div class="text-sm opacity-80">Waiting</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-2xl font-bold" id="quickInService">0</div>
+                    <div class="text-sm opacity-80">In Service</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-2xl font-bold" id="quickReadyPayment">0</div>
+                    <div class="text-sm opacity-80">Ready to Pay</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-2xl font-bold" id="quickCompleted">0</div>
+                    <div class="text-sm opacity-80">Completed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-6 py-6">
+        <!-- Navigation -->
+        <div class="bg-white rounded-lg shadow-md mb-6">
+            <div class="flex border-b">
+                <button onclick="showTab('checkin')" id="checkinTab" class="px-6 py-4 font-semibold text-blue-600 border-b-2 border-blue-600">
+                    🚪 Step 1: Check-In
+                </button>
+                <button onclick="showTab('assign')" id="assignTab" class="px-6 py-4 font-semibold text-gray-500 hover:text-blue-600">
+                    👥 Step 2: Assign Staff
+                </button>
+                <button onclick="showTab('payment')" id="paymentTab" class="px-6 py-4 font-semibold text-gray-500 hover:text-blue-600">
+                    💳 Step 3: Payment
+                </button>
+                <button onclick="showTab('payout')" id="payoutTab" class="px-6 py-4 font-semibold text-gray-500 hover:text-blue-600">
+                    💰 Employee Payout
+                </button>
+                <button onclick="showTab('reports')" id="reportsTab" class="px-6 py-4 font-semibold text-gray-500 hover:text-blue-600">
+                    📊 Reports
+                </button>
+                <button onclick="showTab('logbook')" id="logbookTab" class="px-6 py-4 font-semibold text-gray-500 hover:text-blue-600">
+                    📖 Customer Logbook
+                </button>
+                <button onclick="showTab('services')" id="servicesTab" class="px-6 py-4 font-semibold text-gray-500 hover:text-blue-600">
+                    💅 Manage Services
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 1: Customer Check-In -->
+        <div id="checkinContent" class="tab-content active">
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- New Customer Form -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold mb-4">🚪 Customer Check-In</h2>
+                    <form id="checkinForm" onsubmit="checkInCustomer(event)">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-semibold mb-1">Customer Name</label>
+                                <input type="text" id="customerName" required class="w-full border rounded-lg px-3 py-2" placeholder="Enter customer name">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-1">Phone Number (Optional)</label>
+                                <input type="tel" id="customerPhone" class="w-full border rounded-lg px-3 py-2" placeholder="09XX XXX XXXX">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1">Facebook (Optional)</label>
+                                    <input type="text" id="customerFacebook" class="w-full border rounded-lg px-3 py-2" placeholder="Facebook name/profile">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold mb-1">Instagram (Optional)</label>
+                                    <input type="text" id="customerInstagram" class="w-full border rounded-lg px-3 py-2" placeholder="@instagram_handle">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-1">Requested Services</label>
+                                <div class="space-y-2" id="serviceCheckboxes">
+                                    <!-- Service checkboxes will be populated here -->
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold mb-1">Special Notes</label>
+                                <textarea id="customerNotes" class="w-full border rounded-lg px-3 py-2" rows="2" placeholder="Any special requests or notes..."></textarea>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 font-bold mt-6">
+                            ✅ Check In Customer
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Waiting List -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-bold mb-4">⏳ Waiting List</h3>
+                    <div id="waitingList" class="space-y-3">
+                        <div class="text-center py-8 text-gray-500">No customers waiting</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Assign Staff -->
+        <div id="assignContent" class="tab-content">
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Customers Ready for Service -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold mb-4">👥 Assign Staff to Customers</h2>
+                    <div id="customersForAssignment" class="space-y-4">
+                        <div class="text-center py-8 text-gray-500">No customers ready for assignment</div>
+                    </div>
+                </div>
+
+                <!-- Currently Being Served -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-bold mb-4">🔧 Currently Being Served</h3>
+                    <div id="customersInService" class="space-y-3">
+                        <div class="text-center py-8 text-gray-500">No customers in service</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Payment -->
+        <div id="paymentContent" class="tab-content">
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Ready for Payment -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-bold mb-4">💳 Process Payments</h2>
+                    <div id="customersReadyPayment" class="space-y-4">
+                        <div class="text-center py-8 text-gray-500">No customers ready for payment</div>
+                    </div>
+                </div>
+
+                <!-- Today's Completed Transactions -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h3 class="text-lg font-bold mb-4">✅ Completed Today</h3>
+                    <div class="mb-4 p-4 bg-green-50 rounded-lg">
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div>
+                                <div class="text-2xl font-bold text-green-700" id="todayRevenue">₱0</div>
+                                <div class="text-sm text-green-600">Revenue</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-blue-700" id="todayCustomers">0</div>
+                                <div class="text-sm text-blue-600">Customers</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-purple-700" id="todayServices">0</div>
+                                <div class="text-sm text-purple-600">Services</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="completedTransactions" class="space-y-3 max-h-60 overflow-y-auto">
+                        <div class="text-center py-4 text-gray-500">No completed transactions</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Payout Tab -->
+        <div id="payoutContent" class="tab-content">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">💰 Employee Payout - Today's Earnings</h2>
+                    <div class="text-right">
+                        <div class="text-sm text-gray-600">Total Payouts Today</div>
+                        <div class="text-2xl font-bold text-green-600" id="totalPayouts">₱0</div>
+                    </div>
+                </div>
+                
+                <!-- Payout Summary Cards -->
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="payoutCards">
+                    <!-- Payout cards will be generated here -->
+                </div>
+            </div>
+
+            <!-- Detailed Payout Breakdown -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-bold mb-4">📋 Detailed Breakdown</h3>
+                <div id="payoutBreakdown" class="space-y-4">
+                    <!-- Detailed breakdown will be shown here -->
+                </div>
+                
+                <!-- Payout Actions -->
+                <div class="mt-6 flex gap-4">
+                    <button onclick="markAllPaid()" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700">
+                        ✅ Mark All as Paid
+                    </button>
+                    <button onclick="generatePayoutReport()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
+                        📊 Generate Payout Report
+                    </button>
+                    <button onclick="exportPayoutData()" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700">
+                        📤 Export Data
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="reportsContent" class="tab-content">
+            <!-- Employee Management Section -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">👥 Employee Management</h2>
+                    <button onclick="openAddEmployeeModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 font-semibold">
+                        ➕ Add Employee
+                    </button>
+                </div>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4" id="employeeManagementCards">
+                    <!-- Employee cards will be populated here -->
+                </div>
+            </div>
+
+            <!-- Business Reports Section -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h2 class="text-xl font-bold mb-6">📊 Business Reports</h2>
+                
+                <!-- Date Selection -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
+                        <div class="flex items-center gap-4">
+                            <label class="font-semibold text-gray-700">Select Date:</label>
+                            <input type="date" id="reportDate" class="border rounded-lg px-3 py-2" onchange="updateReportDate()">
+                        </div>
+                        
+                        <div class="flex gap-2">
+                            <button onclick="setReportDate('today')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-semibold">
+                                📅 Today
+                            </button>
+                            <button onclick="setReportDate('yesterday')" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 text-sm font-semibold">
+                                📅 Yesterday
+                            </button>
+                            <button onclick="setReportDate('thisWeek')" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 text-sm font-semibold">
+                                📅 This Week
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3 text-center">
+                        <div class="text-lg font-bold text-gray-800" id="selectedReportDate">Today</div>
+                        <div class="text-sm text-gray-600" id="reportDateRange"></div>
+                    </div>
+                </div>
+                
+                <!-- Report Buttons -->
+                <div class="grid md:grid-cols-2 gap-6">
+                    <button onclick="generateDailyReport()" class="bg-blue-600 text-white p-6 rounded-lg hover:bg-blue-700 text-center">
+                        <div class="text-3xl mb-2">📊</div>
+                        <div class="font-bold">Daily Report</div>
+                        <div class="text-sm opacity-90">Revenue & summary</div>
+                    </button>
+                    <button onclick="generateStaffReport()" class="bg-green-600 text-white p-6 rounded-lg hover:bg-green-700 text-center">
+                        <div class="text-3xl mb-2">👥</div>
+                        <div class="font-bold">Staff Performance</div>
+                        <div class="text-sm opacity-90">Employee earnings</div>
+                    </button>
+                    <button onclick="generateServiceReport()" class="bg-purple-600 text-white p-6 rounded-lg hover:bg-purple-700 text-center">
+                        <div class="text-3xl mb-2">💅</div>
+                        <div class="font-bold">Service Report</div>
+                        <div class="text-sm opacity-90">Popular services</div>
+                    </button>
+                    <button onclick="generateCustomerReport()" class="bg-orange-600 text-white p-6 rounded-lg hover:bg-orange-700 text-center">
+                        <div class="text-3xl mb-2">👤</div>
+                        <div class="font-bold">Customer Report</div>
+                        <div class="text-sm opacity-90">Customer insights</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Report Display Area -->
+            <div id="reportDisplayArea" class="bg-white rounded-lg shadow-md p-6 hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold" id="reportTitle">Report</h3>
+                    <div class="flex gap-2">
+                        <button onclick="downloadReport()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm">
+                            📥 Download
+                        </button>
+                        <button onclick="printReport()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 text-sm">
+                            🖨️ Print
+                        </button>
+                        <button onclick="closeReport()" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 text-sm">
+                            ✕ Close
+                        </button>
+                    </div>
+                </div>
+                <div id="reportContent" class="bg-gray-50 p-4 rounded-lg font-mono text-sm whitespace-pre-wrap max-h-96 overflow-y-auto">
+                    <!-- Report content will be displayed here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Logbook Tab -->
+        <div id="logbookContent" class="tab-content">
+            <!-- Search and Filter Section -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex flex-col md:flex-row gap-4 items-center justify-between mb-6">
+                    <h2 class="text-xl font-bold">📖 Customer Logbook</h2>
+                    <div class="flex gap-4 items-center">
+                        <div class="relative">
+                            <input type="text" id="customerSearch" placeholder="Search customers..." class="border rounded-lg px-4 py-2 pr-10 w-64" oninput="filterCustomers()">
+                            <div class="absolute right-3 top-2.5 text-gray-400">🔍</div>
+                        </div>
+                        <select id="visitFilter" class="border rounded-lg px-3 py-2" onchange="filterCustomers()">
+                            <option value="all">All Customers</option>
+                            <option value="recent">Recent Visits (30 days)</option>
+                            <option value="frequent">Frequent Customers (3+ visits)</option>
+                            <option value="new">New Customers (1 visit)</option>
+                        </select>
+                        <button onclick="exportCustomerData()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                            📤 Export
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Customer Stats -->
+                <div class="grid grid-cols-4 gap-4 bg-gray-50 rounded-lg p-4">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-blue-600" id="totalCustomers">0</div>
+                        <div class="text-sm text-gray-600">Total Customers</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-green-600" id="recentCustomers">0</div>
+                        <div class="text-sm text-gray-600">Recent (30 days)</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-purple-600" id="frequentCustomers">0</div>
+                        <div class="text-sm text-gray-600">Frequent (3+ visits)</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-orange-600" id="avgSpending">₱0</div>
+                        <div class="text-sm text-gray-600">Avg. Spending</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer List -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div id="customerLogbookList" class="space-y-4">
+                    <!-- Customer cards will be populated here -->
+                </div>
+                
+                <!-- Pagination -->
+                <div class="flex justify-center items-center gap-4 mt-6" id="logbookPagination">
+                    <!-- Pagination controls will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Service Management Tab -->
+        <div id="servicesContent" class="tab-content">
+            <!-- Service Categories Management -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold">💅 Service Management</h2>
+                    <div class="flex gap-3">
+                        <button onclick="openAddServiceModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 font-semibold">
+                            ➕ Add Service
+                        </button>
+                        <button onclick="openAddCategoryModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 font-semibold">
+                            📁 Add Category
+                        </button>
+                        <button onclick="exportServiceData()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 font-semibold">
+                            📤 Export Services
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Service Categories -->
+                <div id="serviceCategories" class="space-y-6">
+                    <!-- Service categories will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Service Modal -->
+    <div id="serviceModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-md w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold" id="serviceModalTitle">Add New Service</h3>
+                <button onclick="closeServiceModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            
+            <form id="serviceForm" onsubmit="saveService(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Service Name *</label>
+                        <input type="text" id="serviceName" required class="w-full border rounded-lg px-3 py-2" placeholder="Enter service name">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Category *</label>
+                        <select id="serviceCategory" required class="w-full border rounded-lg px-3 py-2">
+                            <option value="">Select category...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Price (₱) *</label>
+                        <input type="number" id="servicePrice" required class="w-full border rounded-lg px-3 py-2" min="0" step="0.01" placeholder="0.00">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Description (Optional)</label>
+                        <textarea id="serviceDescription" class="w-full border rounded-lg px-3 py-2" rows="2" placeholder="Brief description of the service..."></textarea>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="serviceActive" checked class="rounded">
+                        <label for="serviceActive" class="text-sm font-semibold">Service Available</label>
+                    </div>
+                </div>
+                
+                <div class="flex gap-4 mt-6">
+                    <button type="button" onclick="closeServiceModal()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">
+                        <span id="serviceSubmitText">Add Service</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Category Modal -->
+    <div id="categoryModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-md w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">📁 Add New Category</h3>
+                <button onclick="closeCategoryModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            
+            <form id="categoryForm" onsubmit="saveCategory(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Category Name *</label>
+                        <input type="text" id="categoryName" required class="w-full border rounded-lg px-3 py-2" placeholder="Enter category name">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Category Icon (Optional)</label>
+                        <input type="text" id="categoryIcon" class="w-full border rounded-lg px-3 py-2" placeholder="💅 (emoji or text)">
+                        <div class="text-xs text-gray-500 mt-1">Use an emoji or short text to represent this category</div>
+                    </div>
+                </div>
+                
+                <div class="flex gap-4 mt-6">
+                    <button type="button" onclick="closeCategoryModal()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">
+                        Add Category
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Customer Details Modal -->
+    <div id="customerDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold" id="customerDetailsName">Customer Details</h3>
+                <div class="flex gap-2">
+                    <button onclick="contactCustomer()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                        📞 Contact
+                    </button>
+                    <button onclick="addCustomerNote()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                        📝 Add Note
+                    </button>
+                    <button onclick="closeCustomerDetailsModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+                </div>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Customer Info -->
+                <div class="space-y-4">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h4 class="font-bold text-lg mb-3">📋 Customer Information</h4>
+                        <div id="customerBasicInfo" class="space-y-2">
+                            <!-- Basic info will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Visit Statistics -->
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <h4 class="font-bold text-lg mb-3">📊 Visit Statistics</h4>
+                        <div id="customerStats" class="grid grid-cols-2 gap-4">
+                            <!-- Stats will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Preferences -->
+                    <div class="bg-purple-50 rounded-lg p-4">
+                        <h4 class="font-bold text-lg mb-3">💅 Service Preferences</h4>
+                        <div id="customerPreferences">
+                            <!-- Preferences will be populated here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Visit History -->
+                <div class="space-y-4">
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <h4 class="font-bold text-lg mb-3">🗓️ Visit History</h4>
+                        <div id="customerVisitHistory" class="space-y-3 max-h-96 overflow-y-auto">
+                            <!-- Visit history will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div class="bg-yellow-50 rounded-lg p-4">
+                        <h4 class="font-bold text-lg mb-3">📝 Notes & Comments</h4>
+                        <div id="customerNotes" class="space-y-2 max-h-48 overflow-y-auto">
+                            <!-- Notes will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Note Modal -->
+    <div id="addNoteModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-md w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">📝 Add Customer Note</h3>
+                <button onclick="closeAddNoteModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            
+            <form id="addNoteForm" onsubmit="saveCustomerNote(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Note Type</label>
+                        <select id="noteType" class="w-full border rounded-lg px-3 py-2">
+                            <option value="general">General Note</option>
+                            <option value="preference">Service Preference</option>
+                            <option value="allergy">Allergy/Sensitivity</option>
+                            <option value="complaint">Complaint</option>
+                            <option value="compliment">Compliment</option>
+                            <option value="reminder">Reminder</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Note</label>
+                        <textarea id="noteContent" required class="w-full border rounded-lg px-3 py-2" rows="4" placeholder="Enter your note here..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="flex gap-4 mt-6">
+                    <button type="button" onclick="closeAddNoteModal()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">
+                        Save Note
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Assignment Modal -->
+    <div id="assignmentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-md w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Assign Staff</h3>
+                <button onclick="closeAssignmentModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            
+            <div id="assignmentDetails" class="mb-4">
+                <!-- Customer and service details will be shown here -->
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Select Staff Member</label>
+                    <select id="assignStaff" class="w-full border rounded-lg px-3 py-2">
+                        <option value="">Choose staff member...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Estimated Duration (minutes)</label>
+                    <input type="number" id="estimatedDuration" class="w-full border rounded-lg px-3 py-2" value="60" min="15" step="15">
+                </div>
+            </div>
+            
+            <div class="flex gap-4 mt-6">
+                <button onclick="closeAssignmentModal()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">
+                    Cancel
+                </button>
+                <button onclick="confirmAssignment()" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">
+                    Start Service
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Individual Payout Modal -->
+    <div id="individualPayoutModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-lg w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">💰 Process Individual Payout</h3>
+                <button onclick="closeIndividualPayoutModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            
+            <div id="individualPayoutDetails" class="mb-6">
+                <!-- Employee payout details will be shown here -->
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Payout Method</label>
+                    <select id="payoutMethod" class="w-full border rounded-lg px-3 py-2">
+                        <option value="Cash">Cash</option>
+                        <option value="GCash">GCash</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Deduction from Salary">Deduction from Salary</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Notes (Optional)</label>
+                    <textarea id="payoutNotes" class="w-full border rounded-lg px-3 py-2" rows="2" placeholder="Any notes about this payout..."></textarea>
+                </div>
+            </div>
+            
+            <div class="flex gap-4 mt-6">
+                <button onclick="closeIndividualPayoutModal()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">
+                    Cancel
+                </button>
+                <button onclick="processIndividualPayout()" class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">
+                    💰 Process Payout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employee Management Modal -->
+    <div id="employeeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-md w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold" id="employeeModalTitle">Add New Employee</h3>
+                <button onclick="closeEmployeeModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            
+            <form id="employeeForm" onsubmit="saveEmployee(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Employee Name *</label>
+                        <input type="text" id="employeeName" required class="w-full border rounded-lg px-3 py-2" placeholder="Enter employee name">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Position *</label>
+                        <select id="employeePosition" required class="w-full border rounded-lg px-3 py-2">
+                            <option value="">Select position...</option>
+                            <option value="Nail Technician">Nail Technician</option>
+                            <option value="Hair Stylist">Hair Stylist</option>
+                            <option value="Barber">Barber</option>
+                            <option value="Assistant">Assistant</option>
+                            <option value="Manager">Manager</option>
+                            <option value="Receptionist">Receptionist</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Commission Rate (%)</label>
+                        <input type="number" id="employeeRate" class="w-full border rounded-lg px-3 py-2" min="0" max="100" step="0.1" placeholder="e.g., 10">
+                        <div class="text-xs text-gray-500 mt-1">Leave empty if using fixed rate</div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Fixed Daily Rate (₱)</label>
+                        <input type="number" id="employeeFixedRate" class="w-full border rounded-lg px-3 py-2" min="0" step="0.01" placeholder="e.g., 300">
+                        <div class="text-xs text-gray-500 mt-1">Use this instead of commission for fixed-rate employees</div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Daily Allowance (₱)</label>
+                        <input type="number" id="employeeAllowance" class="w-full border rounded-lg px-3 py-2" min="0" step="0.01" value="100" placeholder="e.g., 100">
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="employeeAvailable" checked class="rounded">
+                        <label for="employeeAvailable" class="text-sm font-semibold">Currently Available</label>
+                    </div>
+                </div>
+                
+                <div class="flex gap-4 mt-6">
+                    <button type="button" onclick="closeEmployeeModal()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">
+                        <span id="employeeSubmitText">Add Employee</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 m-4 max-w-lg w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold">Process Payment</h3>
+                <button onclick="closePaymentModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            
+            <div id="paymentDetails" class="mb-6">
+                <!-- Customer and service details will be shown here -->
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Payment Method</label>
+                    <select id="paymentMethod" class="w-full border rounded-lg px-3 py-2">
+                        <option value="Cash">Cash</option>
+                        <option value="GCash">GCash</option>
+                        <option value="Card">Card</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Amount Received</label>
+                    <input type="number" id="amountReceived" class="w-full border rounded-lg px-3 py-2" step="0.01" min="0">
+                </div>
+                <div id="changeSection" class="hidden">
+                    <label class="block text-sm font-semibold mb-1">Change</label>
+                    <div class="text-2xl font-bold text-green-600" id="changeAmount">₱0</div>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Tip (Optional)</label>
+                    <input type="number" id="tipAmount" class="w-full border rounded-lg px-3 py-2" step="0.01" min="0" value="0">
+                </div>
+            </div>
+            
+            <div class="flex gap-4 mt-6">
+                <button onclick="closePaymentModal()" class="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg hover:bg-gray-300">
+                    Cancel
+                </button>
+                <button onclick="processPayment()" class="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">
+                    Complete Payment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global Variables
+        let customers = [];
+        let currentDate = '';
+        let reportDate = '';
+        let reportDateRange = '';
+        let currentAssignmentCustomer = null;
+        let currentPaymentCustomer = null;
+        let currentPayoutEmployee = null;
+        let currentEditingEmployee = null;
+        let currentReportData = '';
+        let currentCustomerDetails = null;
+        let allCustomersData = [];
+        let filteredCustomers = [];
+        let currentPage = 1;
+        let customersPerPage = 10;
+        let currentEditingService = null;
+        let currentEditingCategory = null;
+        
+        // Staff Database
+        let staff = {
+            'RAQUEL': { position: 'Nail Technician', rate: 10, allowance: 300, available: true },
+            'HILDA': { position: 'Nail Technician', rate: 10, allowance: 300, available: true },
+            'JLOO': { position: 'Hair Stylist', rate: 40, allowance: 100, available: true },
+            'MICKEY': { position: 'Hair Stylist', rate: 40, allowance: 100, available: true },
+            'RENAN': { position: 'Barber', rate: 50, allowance: 100, available: true },
+            'BALDO': { position: 'Assistant', rate: 0, allowance: 300, fixedRate: 300, available: true }
+        };
+
+        // Service Categories with Prices
+        const services = {
+            'Hair Services': {
+                'Haircut': 200,
+                'Hair Color': 800,
+                'Hair Treatment': 500,
+                'Rebonding': 1500,
+                'Perming': 1200,
+                'Hair Wash': 100
+            },
+            'Nail Services': {
+                'Manicure': 200,
+                'Pedicure': 250,
+                'Gel Polish': 300,
+                'Nail Art': 150,
+                'Extensions': 500,
+                'Nail Repair': 100
+            },
+            'Facial Services': {
+                'Basic Facial': 400,
+                'Deep Cleansing': 600,
+                'Anti-Aging': 800,
+                'Acne Treatment': 500
+            },
+            'Other Services': {
+                'Eyebrow Threading': 100,
+                'Eyelash Extension': 800,
+                'Massage': 600,
+                'Waxing': 300
+            }
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStaffData();
+            loadServiceData();
+            loadToday();
+            initializeReportDate();
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            populateServiceCheckboxes();
+            populateStaffDropdown();
+            loadAllCustomersData();
+            updateAllDisplays();
+        });
+
+        // Utility Functions
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notificationContainer');
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            
+            container.appendChild(notification);
+            
+            setTimeout(() => notification.classList.add('show'), 100);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => container.removeChild(notification), 300);
+            }, 3000);
+        }
+
+        function updateDateTime() {
+            document.getElementById('currentDateTime').textContent = new Date().toLocaleString();
+        }
+
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active state from all tab buttons
+            document.querySelectorAll('[id$="Tab"]').forEach(tab => {
+                tab.classList.remove('text-blue-600', 'border-blue-600');
+                tab.classList.add('text-gray-500');
+                tab.style.borderBottom = 'none';
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + 'Content').classList.add('active');
+            
+            // Activate tab button
+            const activeTab = document.getElementById(tabName + 'Tab');
+            activeTab.classList.remove('text-gray-500');
+            activeTab.classList.add('text-blue-600', 'border-blue-600');
+            activeTab.style.borderBottom = '2px solid #2563eb';
+            
+            updateAllDisplays();
+        }
+
+        function loadToday() {
+            const today = new Date().toISOString().split('T')[0];
+            currentDate = today;
+            document.getElementById('selectedDateDisplay').textContent = 'Today';
+            
+            // Load existing data for today
+            const savedData = localStorage.getItem(`salon_customers_${currentDate}`);
+            if (savedData) {
+                customers = JSON.parse(savedData);
+            } else {
+                customers = [];
+            }
+            
+            updateAllDisplays();
+        }
+
+        function initializeReportDate() {
+            const today = new Date().toISOString().split('T')[0];
+            reportDate = today;
+            document.getElementById('reportDate').value = today;
+            updateReportDateDisplay();
+        }
+
+        function setReportDate(period) {
+            const today = new Date();
+            
+            switch(period) {
+                case 'today':
+                    reportDate = today.toISOString().split('T')[0];
+                    reportDateRange = '';
+                    document.getElementById('selectedReportDate').textContent = 'Today';
+                    break;
+                    
+                case 'yesterday':
+                    const yesterday = new Date(today);
+                    yesterday.setDate(yesterday.getDate() - 1);
+                    reportDate = yesterday.toISOString().split('T')[0];
+                    reportDateRange = '';
+                    document.getElementById('selectedReportDate').textContent = 'Yesterday';
+                    break;
+                    
+                case 'thisWeek':
+                    const startOfWeek = new Date(today);
+                    const day = startOfWeek.getDay();
+                    const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1); // Monday as start
+                    startOfWeek.setDate(diff);
+                    
+                    const endOfWeek = new Date(startOfWeek);
+                    endOfWeek.setDate(startOfWeek.getDate() + 6);
+                    
+                    reportDate = startOfWeek.toISOString().split('T')[0];
+                    reportDateRange = `${startOfWeek.toISOString().split('T')[0]} to ${endOfWeek.toISOString().split('T')[0]}`;
+                    document.getElementById('selectedReportDate').textContent = 'This Week';
+                    break;
+            }
+            
+            document.getElementById('reportDate').value = reportDate;
+            updateReportDateDisplay();
+        }
+
+        function updateReportDate() {
+            reportDate = document.getElementById('reportDate').value;
+            reportDateRange = '';
+            
+            const selectedDate = new Date(reportDate);
+            const today = new Date();
+            const yesterday = new Date(today);
+            yesterday.setDate(yesterday.getDate() - 1);
+            
+            const todayStr = today.toISOString().split('T')[0];
+            const yesterdayStr = yesterday.toISOString().split('T')[0];
+            
+            if (reportDate === todayStr) {
+                document.getElementById('selectedReportDate').textContent = 'Today';
+            } else if (reportDate === yesterdayStr) {
+                document.getElementById('selectedReportDate').textContent = 'Yesterday';
+            } else {
+                document.getElementById('selectedReportDate').textContent = selectedDate.toLocaleDateString();
+            }
+            
+            updateReportDateDisplay();
+        }
+
+        function updateReportDateDisplay() {
+            const rangeElement = document.getElementById('reportDateRange');
+            if (reportDateRange) {
+                rangeElement.textContent = reportDateRange;
+                rangeElement.classList.remove('hidden');
+            } else {
+                rangeElement.textContent = new Date(reportDate).toLocaleDateString();
+                rangeElement.classList.remove('hidden');
+            }
+        }
+
+        function populateServiceCheckboxes() {
+            const container = document.getElementById('serviceCheckboxes');
+            container.innerHTML = '';
+            
+            Object.keys(services).forEach(category => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'mb-3';
+                categoryDiv.innerHTML = `<div class="font-semibold text-sm text-gray-700 mb-1">${category}</div>`;
+                
+                const servicesDiv = document.createElement('div');
+                servicesDiv.className = 'grid grid-cols-2 gap-2';
+                
+                Object.keys(services[category]).forEach(service => {
+                    const price = services[category][service];
+                    const checkbox = document.createElement('label');
+                    checkbox.className = 'flex items-center space-x-2 text-sm cursor-pointer hover:bg-gray-50 p-1 rounded';
+                    checkbox.innerHTML = `
+                        <input type="checkbox" name="services" value="${service}" data-price="${price}" class="rounded">
+                        <span>${service} (₱${price})</span>
+                    `;
+                    servicesDiv.appendChild(checkbox);
+                });
+                
+                categoryDiv.appendChild(servicesDiv);
+                container.appendChild(categoryDiv);
+            });
+        }
+
+        function populateStaffDropdown() {
+            const dropdown = document.getElementById('assignStaff');
+            dropdown.innerHTML = '<option value="">Choose staff member...</option>';
+            
+            Object.keys(staff).forEach(name => {
+                const member = staff[name];
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = `${name} (${member.position})`;
+                if (!member.available) {
+                    option.disabled = true;
+                    option.textContent += ' - Busy';
+                }
+                dropdown.appendChild(option);
+            });
+        }
+
+        // Step 1: Check-In Functions
+        function checkInCustomer(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('customerName').value.trim();
+            const phone = document.getElementById('customerPhone').value.trim();
+            const facebook = document.getElementById('customerFacebook').value.trim();
+            const instagram = document.getElementById('customerInstagram').value.trim();
+            const notes = document.getElementById('customerNotes').value.trim();
+            
+            if (!name) {
+                showNotification('Please enter customer name', 'error');
+                return;
+            }
+            
+            // Get selected services
+            const selectedServices = [];
+            const serviceCheckboxes = document.querySelectorAll('input[name="services"]:checked');
+            
+            if (serviceCheckboxes.length === 0) {
+                showNotification('Please select at least one service', 'error');
+                return;
+            }
+            
+            serviceCheckboxes.forEach(checkbox => {
+                selectedServices.push({
+                    name: checkbox.value,
+                    price: parseFloat(checkbox.dataset.price),
+                    status: 'pending'
+                });
+            });
+            
+            const customer = {
+                id: Date.now(),
+                name: name,
+                phone: phone,
+                facebook: facebook,
+                instagram: instagram,
+                services: selectedServices,
+                notes: notes,
+                status: 'waiting',
+                checkinTime: new Date().toISOString(),
+                totalAmount: selectedServices.reduce((sum, service) => sum + service.price, 0)
+            };
+            
+            customers.push(customer);
+            saveCustomerData();
+            
+            // Reset form
+            document.getElementById('checkinForm').reset();
+            document.querySelectorAll('input[name="services"]').forEach(cb => cb.checked = false);
+            
+            updateAllDisplays();
+            showNotification(`${name} checked in successfully!`, 'success');
+        }
+
+        function renderWaitingList() {
+            const container = document.getElementById('waitingList');
+            const waitingCustomers = customers.filter(c => c.status === 'waiting');
+            
+            if (waitingCustomers.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No customers waiting</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            waitingCustomers.forEach(customer => {
+                const waitTime = Math.floor((new Date() - new Date(customer.checkinTime)) / 60000);
+                const div = document.createElement('div');
+                div.className = 'customer-card status-waiting bg-yellow-50 p-4 rounded-lg';
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="font-bold text-lg">${customer.name}</div>
+                            <div class="text-sm text-gray-600">${customer.phone || 'No phone'}</div>
+                            <div class="text-sm text-orange-600 font-semibold">Waiting ${waitTime} min</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-green-600">₱${customer.totalAmount.toLocaleString()}</div>
+                            <div class="text-xs text-gray-500">${customer.services.length} service(s)</div>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <div class="text-sm font-semibold">Services:</div>
+                        <div class="text-sm text-gray-600">
+                            ${customer.services.map(s => s.name).join(', ')}
+                        </div>
+                    </div>
+                    ${customer.notes ? `<div class="mt-2 text-sm text-blue-600">Note: ${customer.notes}</div>` : ''}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Step 2: Assignment Functions
+        function renderCustomersForAssignment() {
+            const container = document.getElementById('customersForAssignment');
+            const waitingCustomers = customers.filter(c => c.status === 'waiting');
+            
+            if (waitingCustomers.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No customers ready for assignment</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            waitingCustomers.forEach(customer => {
+                const waitTime = Math.floor((new Date() - new Date(customer.checkinTime)) / 60000);
+                const div = document.createElement('div');
+                div.className = 'customer-card status-waiting bg-yellow-50 p-4 rounded-lg';
+                div.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="font-bold text-lg">${customer.name}</div>
+                            <div class="text-sm text-orange-600 font-semibold">Waiting ${waitTime} min</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-green-600">₱${customer.totalAmount.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="text-sm font-semibold">Services:</div>
+                        <div class="text-sm text-gray-600">
+                            ${customer.services.map(s => `${s.name} (₱${s.price})`).join(', ')}
+                        </div>
+                    </div>
+                    <button onclick="openAssignmentModal(${customer.id})" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">
+                        👥 Assign Staff
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderCustomersInService() {
+            const container = document.getElementById('customersInService');
+            const inServiceCustomers = customers.filter(c => c.status === 'in-service');
+            
+            if (inServiceCustomers.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No customers in service</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            inServiceCustomers.forEach(customer => {
+                const serviceTime = Math.floor((new Date() - new Date(customer.serviceStartTime)) / 60000);
+                const div = document.createElement('div');
+                div.className = 'customer-card status-in-service bg-blue-50 p-4 rounded-lg';
+                div.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="font-bold text-lg">${customer.name}</div>
+                            <div class="text-sm text-blue-600 font-semibold">With ${customer.assignedStaff}</div>
+                            <div class="text-sm text-gray-600">Service time: ${serviceTime} min</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-green-600">₱${customer.totalAmount.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="text-sm font-semibold">Services:</div>
+                        <div class="text-sm text-gray-600">
+                            ${customer.services.map(s => `${s.name} (₱${s.price})`).join(', ')}
+                        </div>
+                    </div>
+                    <button onclick="completeService(${customer.id})" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">
+                        ✅ Service Complete
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function openAssignmentModal(customerId) {
+            currentAssignmentCustomer = customers.find(c => c.id === customerId);
+            if (!currentAssignmentCustomer) return;
+            
+            document.getElementById('assignmentDetails').innerHTML = `
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <div class="font-bold text-lg">${currentAssignmentCustomer.name}</div>
+                    <div class="text-sm text-gray-600 mb-2">Total: ₱${currentAssignmentCustomer.totalAmount.toLocaleString()}</div>
+                    <div class="text-sm">
+                        <strong>Services:</strong><br>
+                        ${currentAssignmentCustomer.services.map(s => `• ${s.name} (₱${s.price})`).join('<br>')}
+                    </div>
+                    ${currentAssignmentCustomer.notes ? `<div class="text-sm text-blue-600 mt-2"><strong>Notes:</strong> ${currentAssignmentCustomer.notes}</div>` : ''}
+                </div>
+            `;
+            
+            populateStaffDropdown();
+            document.getElementById('assignmentModal').classList.remove('hidden');
+            document.getElementById('assignmentModal').classList.add('flex');
+        }
+
+        function closeAssignmentModal() {
+            document.getElementById('assignmentModal').classList.add('hidden');
+            document.getElementById('assignmentModal').classList.remove('flex');
+            currentAssignmentCustomer = null;
+        }
+
+        function confirmAssignment() {
+            const selectedStaff = document.getElementById('assignStaff').value;
+            const duration = parseInt(document.getElementById('estimatedDuration').value);
+            
+            if (!selectedStaff) {
+                showNotification('Please select a staff member', 'error');
+                return;
+            }
+            
+            // Update customer status
+            currentAssignmentCustomer.status = 'in-service';
+            currentAssignmentCustomer.assignedStaff = selectedStaff;
+            currentAssignmentCustomer.serviceStartTime = new Date().toISOString();
+            currentAssignmentCustomer.estimatedDuration = duration;
+            
+            // Mark staff as busy
+            staff[selectedStaff].available = false;
+            
+            saveCustomerData();
+            updateAllDisplays();
+            closeAssignmentModal();
+            
+            showNotification(`${currentAssignmentCustomer.name} assigned to ${selectedStaff}`, 'success');
+        }
+
+        function completeService(customerId) {
+            const customer = customers.find(c => c.id === customerId);
+            if (!customer) return;
+            
+            // Update customer status
+            customer.status = 'ready-payment';
+            customer.serviceEndTime = new Date().toISOString();
+            
+            // Free up staff
+            if (customer.assignedStaff) {
+                staff[customer.assignedStaff].available = true;
+            }
+            
+            saveCustomerData();
+            updateAllDisplays();
+            
+            showNotification(`${customer.name}'s service completed! Ready for payment.`, 'success');
+        }
+
+        // Step 3: Payment Functions
+        function renderCustomersReadyPayment() {
+            const container = document.getElementById('customersReadyPayment');
+            const readyCustomers = customers.filter(c => c.status === 'ready-payment');
+            
+            if (readyCustomers.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No customers ready for payment</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            readyCustomers.forEach(customer => {
+                const div = document.createElement('div');
+                div.className = 'customer-card status-ready-payment bg-green-50 p-4 rounded-lg';
+                div.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="font-bold text-lg">${customer.name}</div>
+                            <div class="text-sm text-green-600 font-semibold">Service by ${customer.assignedStaff}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-green-600 text-xl">₱${customer.totalAmount.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="text-sm font-semibold">Services:</div>
+                        <div class="text-sm text-gray-600">
+                            ${customer.services.map(s => `${s.name} (₱${s.price})`).join(', ')}
+                        </div>
+                    </div>
+                    <button onclick="openPaymentModal(${customer.id})" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700">
+                        💳 Process Payment
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function openPaymentModal(customerId) {
+            currentPaymentCustomer = customers.find(c => c.id === customerId);
+            if (!currentPaymentCustomer) return;
+            
+            document.getElementById('paymentDetails').innerHTML = `
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <div class="font-bold text-xl">${currentPaymentCustomer.name}</div>
+                            <div class="text-sm text-gray-600">Service by ${currentPaymentCustomer.assignedStaff}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-green-600 text-2xl">₱${currentPaymentCustomer.totalAmount.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <div class="text-sm">
+                        <strong>Services:</strong><br>
+                        ${currentPaymentCustomer.services.map(s => `• ${s.name} - ₱${s.price.toLocaleString()}`).join('<br>')}
+                    </div>
+                </div>
+            `;
+            
+            // Set default amount received
+            document.getElementById('amountReceived').value = currentPaymentCustomer.totalAmount;
+            document.getElementById('tipAmount').value = 0;
+            updateChange();
+            
+            document.getElementById('paymentModal').classList.remove('hidden');
+            document.getElementById('paymentModal').classList.add('flex');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.add('hidden');
+            document.getElementById('paymentModal').classList.remove('flex');
+            currentPaymentCustomer = null;
+        }
+
+        function updateChange() {
+            const total = currentPaymentCustomer ? currentPaymentCustomer.totalAmount : 0;
+            const received = parseFloat(document.getElementById('amountReceived').value) || 0;
+            const change = received - total;
+            
+            document.getElementById('changeAmount').textContent = `₱${change.toLocaleString()}`;
+            
+            const changeSection = document.getElementById('changeSection');
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            
+            if (paymentMethod === 'Cash' && received > 0) {
+                changeSection.classList.remove('hidden');
+            } else {
+                changeSection.classList.add('hidden');
+            }
+        }
+
+        // Add event listeners for payment calculations
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('amountReceived').addEventListener('input', updateChange);
+            document.getElementById('paymentMethod').addEventListener('change', updateChange);
+        });
+
+        function processPayment() {
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const amountReceived = parseFloat(document.getElementById('amountReceived').value) || 0;
+            const tipAmount = parseFloat(document.getElementById('tipAmount').value) || 0;
+            
+            if (amountReceived < currentPaymentCustomer.totalAmount) {
+                showNotification('Amount received is less than total amount', 'error');
+                return;
+            }
+            
+            // Calculate commission for staff
+            const staffMember = staff[currentPaymentCustomer.assignedStaff];
+            let commission = 0;
+            
+            if (staffMember.fixedRate) {
+                commission = staffMember.fixedRate;
+            } else {
+                commission = (currentPaymentCustomer.totalAmount * staffMember.rate) / 100;
+            }
+            
+            // Update customer record
+            currentPaymentCustomer.status = 'completed';
+            currentPaymentCustomer.paymentTime = new Date().toISOString();
+            currentPaymentCustomer.paymentMethod = paymentMethod;
+            currentPaymentCustomer.amountReceived = amountReceived;
+            currentPaymentCustomer.tipAmount = tipAmount;
+            currentPaymentCustomer.commission = commission;
+            currentPaymentCustomer.change = amountReceived - currentPaymentCustomer.totalAmount;
+            
+            saveCustomerData();
+            updateAllDisplays();
+            closePaymentModal();
+            
+            const changeText = currentPaymentCustomer.change > 0 ? ` (Change: ₱${currentPaymentCustomer.change.toLocaleString()})` : '';
+            showNotification(`Payment completed for ${currentPaymentCustomer.name}!${changeText}`, 'success');
+        }
+
+        function renderCompletedTransactions() {
+            const container = document.getElementById('completedTransactions');
+            const completedCustomers = customers.filter(c => c.status === 'completed');
+            
+            if (completedCustomers.length === 0) {
+                container.innerHTML = '<div class="text-center py-4 text-gray-500">No completed transactions</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            completedCustomers.forEach(customer => {
+                const paymentTime = new Date(customer.paymentTime).toLocaleTimeString();
+                const div = document.createElement('div');
+                div.className = 'customer-card status-completed bg-gray-50 p-3 rounded-lg';
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="font-bold">${customer.name}</div>
+                            <div class="text-sm text-gray-600">${customer.assignedStaff} • ${paymentTime}</div>
+                            <div class="text-xs text-gray-500">${customer.paymentMethod}${customer.tipAmount > 0 ? ` • Tip: ₱${customer.tipAmount}` : ''}</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-green-600">₱${customer.totalAmount.toLocaleString()}</div>
+                            <div class="text-xs text-gray-500">${customer.services.length} service(s)</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Update Functions
+        // Employee Management Functions
+        function renderEmployeeManagementCards() {
+            const container = document.getElementById('employeeManagementCards');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            Object.entries(staff).forEach(([name, employee]) => {
+                const card = document.createElement('div');
+                card.className = `bg-gradient-to-br ${employee.available ? 'from-green-50 to-blue-50 border-green-200' : 'from-red-50 to-orange-50 border-red-200'} border-2 rounded-lg p-4`;
+                
+                const rateDisplay = employee.fixedRate ? 
+                    `Fixed: ₱${employee.fixedRate.toLocaleString()}` : 
+                    `${employee.rate}% Commission`;
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800">${name}</h3>
+                            <p class="text-sm text-gray-600">${employee.position}</p>
+                            <p class="text-xs ${employee.available ? 'text-green-600' : 'text-red-600'} font-semibold">
+                                ${employee.available ? '✅ Available' : '❌ Busy'}
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm font-semibold text-blue-600">${rateDisplay}</div>
+                            <div class="text-xs text-gray-500">Allowance: ₱${employee.allowance}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button onclick="editEmployee('${name}')" class="flex-1 bg-blue-600 text-white py-1 px-2 rounded text-sm hover:bg-blue-700">
+                            ✏️ Edit
+                        </button>
+                        <button onclick="toggleEmployeeAvailability('${name}')" class="flex-1 ${employee.available ? 'bg-orange-600 hover:bg-orange-700' : 'bg-green-600 hover:bg-green-700'} text-white py-1 px-2 rounded text-sm">
+                            ${employee.available ? '⏸️ Set Busy' : '▶️ Set Available'}
+                        </button>
+                        <button onclick="deleteEmployee('${name}')" class="bg-red-600 text-white py-1 px-2 rounded text-sm hover:bg-red-700">
+                            🗑️
+                        </button>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        function openAddEmployeeModal() {
+            currentEditingEmployee = null;
+            document.getElementById('employeeModalTitle').textContent = 'Add New Employee';
+            document.getElementById('employeeSubmitText').textContent = 'Add Employee';
+            
+            // Reset form
+            document.getElementById('employeeForm').reset();
+            document.getElementById('employeeAllowance').value = 100;
+            document.getElementById('employeeAvailable').checked = true;
+            
+            document.getElementById('employeeModal').classList.remove('hidden');
+            document.getElementById('employeeModal').classList.add('flex');
+        }
+
+        function editEmployee(employeeName) {
+            currentEditingEmployee = employeeName;
+            const employee = staff[employeeName];
+            
+            document.getElementById('employeeModalTitle').textContent = 'Edit Employee';
+            document.getElementById('employeeSubmitText').textContent = 'Update Employee';
+            
+            // Populate form with current data
+            document.getElementById('employeeName').value = employeeName;
+            document.getElementById('employeePosition').value = employee.position;
+            document.getElementById('employeeRate').value = employee.rate || '';
+            document.getElementById('employeeFixedRate').value = employee.fixedRate || '';
+            document.getElementById('employeeAllowance').value = employee.allowance;
+            document.getElementById('employeeAvailable').checked = employee.available;
+            
+            document.getElementById('employeeModal').classList.remove('hidden');
+            document.getElementById('employeeModal').classList.add('flex');
+        }
+
+        function closeEmployeeModal() {
+            document.getElementById('employeeModal').classList.add('hidden');
+            document.getElementById('employeeModal').classList.remove('flex');
+            currentEditingEmployee = null;
+        }
+
+        function saveEmployee(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('employeeName').value.trim().toUpperCase();
+            const position = document.getElementById('employeePosition').value;
+            const rate = parseFloat(document.getElementById('employeeRate').value) || 0;
+            const fixedRate = parseFloat(document.getElementById('employeeFixedRate').value) || null;
+            const allowance = parseFloat(document.getElementById('employeeAllowance').value) || 0;
+            const available = document.getElementById('employeeAvailable').checked;
+            
+            if (!name || !position) {
+                showNotification('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            // Check if name already exists (only for new employees)
+            if (!currentEditingEmployee && staff[name]) {
+                showNotification('Employee with this name already exists', 'error');
+                return;
+            }
+            
+            // If editing and name changed, remove old entry
+            if (currentEditingEmployee && currentEditingEmployee !== name) {
+                delete staff[currentEditingEmployee];
+            }
+            
+            // Save employee data
+            staff[name] = {
+                position: position,
+                rate: rate,
+                fixedRate: fixedRate,
+                allowance: allowance,
+                available: available
+            };
+            
+            saveStaffData();
+            populateStaffDropdown();
+            renderEmployeeManagementCards();
+            closeEmployeeModal();
+            
+            const action = currentEditingEmployee ? 'updated' : 'added';
+            showNotification(`Employee ${name} ${action} successfully!`, 'success');
+        }
+
+        function toggleEmployeeAvailability(employeeName) {
+            if (staff[employeeName]) {
+                staff[employeeName].available = !staff[employeeName].available;
+                saveStaffData();
+                populateStaffDropdown();
+                renderEmployeeManagementCards();
+                
+                const status = staff[employeeName].available ? 'available' : 'busy';
+                showNotification(`${employeeName} marked as ${status}`, 'info');
+            }
+        }
+
+        function deleteEmployee(employeeName) {
+            const confirmed = confirm(`Are you sure you want to delete ${employeeName}?\n\nThis action cannot be undone.`);
+            if (!confirmed) return;
+            
+            // Check if employee has any customers today
+            const hasCustomers = customers.some(c => c.assignedStaff === employeeName);
+            if (hasCustomers) {
+                const forceDelete = confirm(`${employeeName} has customers assigned today. Deleting will affect today's records.\n\nAre you sure you want to continue?`);
+                if (!forceDelete) return;
+            }
+            
+            delete staff[employeeName];
+            saveStaffData();
+            populateStaffDropdown();
+            renderEmployeeManagementCards();
+            
+            showNotification(`Employee ${employeeName} deleted`, 'info');
+        }
+
+        function updateAllDisplays() {
+            updateQuickStats();
+            renderWaitingList();
+            renderCustomersForAssignment();
+            renderCustomersInService();
+            renderCustomersReadyPayment();
+            renderCompletedTransactions();
+            updateTodayStats();
+            renderPayoutCards();
+            renderPayoutBreakdown();
+            renderEmployeeManagementCards();
+            loadAllCustomersData();
+            updateCustomerLogbook();
+            renderServiceCategories();
+        }
+
+        // Service Management Functions
+        function loadServiceData() {
+            const savedServices = localStorage.getItem('salon_services');
+            if (savedServices) {
+                Object.assign(services, JSON.parse(savedServices));
+            }
+        }
+
+        function saveServiceData() {
+            localStorage.setItem('salon_services', JSON.stringify(services));
+        }
+
+        function renderServiceCategories() {
+            const container = document.getElementById('serviceCategories');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            Object.entries(services).forEach(([categoryName, categoryServices]) => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'bg-gray-50 rounded-lg p-6';
+                
+                const serviceCount = Object.keys(categoryServices).length;
+                const totalRevenue = Object.values(categoryServices).reduce((sum, price) => sum + price, 0);
+                
+                categoryDiv.innerHTML = `
+                    <div class="flex justify-between items-center mb-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800">${categoryName}</h3>
+                            <p class="text-sm text-gray-600">${serviceCount} services • Total value: ₱${totalRevenue.toLocaleString()}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="editCategory('${categoryName}')" class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
+                                ✏️ Edit Category
+                            </button>
+                            <button onclick="deleteCategory('${categoryName}')" class="bg-red-600 text-white px-3 py-1 rounded text-sm hover:bg-red-700">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${Object.entries(categoryServices).map(([serviceName, price]) => `
+                            <div class="bg-white p-4 rounded-lg border hover:shadow-md transition-shadow">
+                                <div class="flex justify-between items-start mb-2">
+                                    <div>
+                                        <h4 class="font-semibold text-gray-800">${serviceName}</h4>
+                                        <p class="text-lg font-bold text-green-600">₱${price.toLocaleString()}</p>
+                                    </div>
+                                    <div class="flex gap-1">
+                                        <button onclick="editService('${categoryName}', '${serviceName}')" class="text-blue-600 hover:bg-blue-50 p-1 rounded text-sm">
+                                            ✏️
+                                        </button>
+                                        <button onclick="deleteService('${categoryName}', '${serviceName}')" class="text-red-600 hover:bg-red-50 p-1 rounded text-sm">
+                                            🗑️
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                container.appendChild(categoryDiv);
+            });
+        }
+
+        function openAddServiceModal() {
+            currentEditingService = null;
+            document.getElementById('serviceModalTitle').textContent = 'Add New Service';
+            document.getElementById('serviceSubmitText').textContent = 'Add Service';
+            
+            // Reset form
+            document.getElementById('serviceForm').reset();
+            document.getElementById('serviceActive').checked = true;
+            
+            // Populate category dropdown
+            populateServiceCategoryDropdown();
+            
+            document.getElementById('serviceModal').classList.remove('hidden');
+            document.getElementById('serviceModal').classList.add('flex');
+        }
+
+        function editService(categoryName, serviceName) {
+            currentEditingService = { category: categoryName, service: serviceName };
+            
+            document.getElementById('serviceModalTitle').textContent = 'Edit Service';
+            document.getElementById('serviceSubmitText').textContent = 'Update Service';
+            
+            // Populate form with current data
+            document.getElementById('serviceName').value = serviceName;
+            document.getElementById('servicePrice').value = services[categoryName][serviceName];
+            document.getElementById('serviceActive').checked = true;
+            
+            // Populate category dropdown and select current
+            populateServiceCategoryDropdown();
+            document.getElementById('serviceCategory').value = categoryName;
+            
+            document.getElementById('serviceModal').classList.remove('hidden');
+            document.getElementById('serviceModal').classList.add('flex');
+        }
+
+        function closeServiceModal() {
+            document.getElementById('serviceModal').classList.add('hidden');
+            document.getElementById('serviceModal').classList.remove('flex');
+            currentEditingService = null;
+        }
+
+        function populateServiceCategoryDropdown() {
+            const dropdown = document.getElementById('serviceCategory');
+            dropdown.innerHTML = '<option value="">Select category...</option>';
+            
+            Object.keys(services).forEach(categoryName => {
+                const option = document.createElement('option');
+                option.value = categoryName;
+                option.textContent = categoryName;
+                dropdown.appendChild(option);
+            });
+        }
+
+        function saveService(event) {
+            event.preventDefault();
+            
+            const serviceName = document.getElementById('serviceName').value.trim();
+            const categoryName = document.getElementById('serviceCategory').value;
+            const price = parseFloat(document.getElementById('servicePrice').value);
+            const isActive = document.getElementById('serviceActive').checked;
+            
+            if (!serviceName || !categoryName || !price) {
+                showNotification('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            // Check if service already exists (only for new services)
+            if (!currentEditingService && services[categoryName] && services[categoryName][serviceName]) {
+                showNotification('Service already exists in this category', 'error');
+                return;
+            }
+            
+            // If editing and name/category changed, remove old entry
+            if (currentEditingService) {
+                const oldCategory = currentEditingService.category;
+                const oldService = currentEditingService.service;
+                
+                if (oldCategory !== categoryName || oldService !== serviceName) {
+                    delete services[oldCategory][oldService];
+                    
+                    // Remove category if empty
+                    if (Object.keys(services[oldCategory]).length === 0) {
+                        delete services[oldCategory];
+                    }
+                }
+            }
+            
+            // Ensure category exists
+            if (!services[categoryName]) {
+                services[categoryName] = {};
+            }
+            
+            // Save service
+            services[categoryName][serviceName] = price;
+            
+            saveServiceData();
+            populateServiceCheckboxes();
+            renderServiceCategories();
+            closeServiceModal();
+            
+            const action = currentEditingService ? 'updated' : 'added';
+            showNotification(`Service "${serviceName}" ${action} successfully!`, 'success');
+        }
+
+        function deleteService(categoryName, serviceName) {
+            const confirmed = confirm(`Are you sure you want to delete "${serviceName}"?\n\nThis action cannot be undone.`);
+            if (!confirmed) return;
+            
+            delete services[categoryName][serviceName];
+            
+            // Remove category if empty
+            if (Object.keys(services[categoryName]).length === 0) {
+                delete services[categoryName];
+            }
+            
+            saveServiceData();
+            populateServiceCheckboxes();
+            renderServiceCategories();
+            
+            showNotification(`Service "${serviceName}" deleted`, 'info');
+        }
+
+        function openAddCategoryModal() {
+            currentEditingCategory = null;
+            document.getElementById('categoryForm').reset();
+            
+            document.getElementById('categoryModal').classList.remove('hidden');
+            document.getElementById('categoryModal').classList.add('flex');
+        }
+
+        function editCategory(categoryName) {
+            currentEditingCategory = categoryName;
+            
+            document.getElementById('categoryName').value = categoryName;
+            document.getElementById('categoryIcon').value = '';
+            
+            document.getElementById('categoryModal').classList.remove('hidden');
+            document.getElementById('categoryModal').classList.add('flex');
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('categoryModal').classList.add('hidden');
+            document.getElementById('categoryModal').classList.remove('flex');
+            currentEditingCategory = null;
+        }
+
+        function saveCategory(event) {
+            event.preventDefault();
+            
+            const categoryName = document.getElementById('categoryName').value.trim();
+            const categoryIcon = document.getElementById('categoryIcon').value.trim();
+            
+            if (!categoryName) {
+                showNotification('Please enter a category name', 'error');
+                return;
+            }
+            
+            // Check if category already exists (only for new categories)
+            if (!currentEditingCategory && services[categoryName]) {
+                showNotification('Category already exists', 'error');
+                return;
+            }
+            
+            // If editing and name changed, move services to new category
+            if (currentEditingCategory && currentEditingCategory !== categoryName) {
+                services[categoryName] = services[currentEditingCategory];
+                delete services[currentEditingCategory];
+            } else if (!services[categoryName]) {
+                // New category
+                services[categoryName] = {};
+            }
+            
+            saveServiceData();
+            populateServiceCheckboxes();
+            renderServiceCategories();
+            closeCategoryModal();
+            
+            const action = currentEditingCategory ? 'updated' : 'added';
+            showNotification(`Category "${categoryName}" ${action} successfully!`, 'success');
+        }
+
+        function deleteCategory(categoryName) {
+            const serviceCount = Object.keys(services[categoryName]).length;
+            const confirmed = confirm(`Are you sure you want to delete "${categoryName}"?\n\nThis will delete ${serviceCount} services in this category.\n\nThis action cannot be undone.`);
+            if (!confirmed) return;
+            
+            delete services[categoryName];
+            
+            saveServiceData();
+            populateServiceCheckboxes();
+            renderServiceCategories();
+            
+            showNotification(`Category "${categoryName}" and ${serviceCount} services deleted`, 'info');
+        }
+
+        function exportServiceData() {
+            const exportData = {
+                exportDate: new Date().toISOString(),
+                totalCategories: Object.keys(services).length,
+                totalServices: Object.values(services).reduce((sum, category) => sum + Object.keys(category).length, 0),
+                services: services
+            };
+            
+            const dataStr = JSON.stringify(exportData, null, 2);
+            console.log('SERVICE DATA EXPORT:', dataStr);
+            
+            // Create downloadable file
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `salon_services_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            showNotification('Service data exported successfully!', 'success');
+        }
+
+        // Employee Payout Functions
+        function calculateEmployeeEarnings() {
+            const completedCustomers = customers.filter(c => c.status === 'completed');
+            const earnings = {};
+            
+            // Initialize earnings for all staff
+            Object.keys(staff).forEach(name => {
+                earnings[name] = {
+                    name: name,
+                    position: staff[name].position,
+                    rate: staff[name].rate,
+                    allowance: staff[name].allowance,
+                    fixedRate: staff[name].fixedRate,
+                    customers: [],
+                    totalRevenue: 0,
+                    commission: 0,
+                    tips: 0,
+                    totalEarnings: 0,
+                    isPaid: false,
+                    payoutTime: null,
+                    payoutMethod: null,
+                    payoutNotes: null
+                };
+            });
+            
+            // Calculate earnings from completed customers
+            completedCustomers.forEach(customer => {
+                const staffName = customer.assignedStaff;
+                if (staffName && earnings[staffName]) {
+                    earnings[staffName].customers.push({
+                        name: customer.name,
+                        services: customer.services,
+                        amount: customer.totalAmount,
+                        tip: customer.tipAmount || 0,
+                        commission: customer.commission || 0,
+                        time: customer.paymentTime
+                    });
+                    
+                    earnings[staffName].totalRevenue += customer.totalAmount;
+                    earnings[staffName].commission += customer.commission || 0;
+                    earnings[staffName].tips += customer.tipAmount || 0;
+                }
+            });
+            
+            // Calculate total earnings (commission + tips + allowance if worked)
+            Object.keys(earnings).forEach(name => {
+                const employee = earnings[name];
+                if (employee.customers.length > 0) {
+                    employee.totalEarnings = employee.commission + employee.tips + employee.allowance;
+                } else {
+                    employee.totalEarnings = 0; // No allowance if didn't work
+                }
+            });
+            
+            // Load payout status from localStorage
+            const payoutData = JSON.parse(localStorage.getItem(`salon_payouts_${currentDate}`) || '{}');
+            Object.keys(earnings).forEach(name => {
+                if (payoutData[name]) {
+                    earnings[name].isPaid = payoutData[name].isPaid || false;
+                    earnings[name].payoutTime = payoutData[name].payoutTime;
+                    earnings[name].payoutMethod = payoutData[name].payoutMethod;
+                    earnings[name].payoutNotes = payoutData[name].payoutNotes;
+                }
+            });
+            
+            return earnings;
+        }
+
+        function renderPayoutCards() {
+            const container = document.getElementById('payoutCards');
+            if (!container) return;
+            
+            const earnings = calculateEmployeeEarnings();
+            const workingEmployees = Object.values(earnings).filter(e => e.customers.length > 0);
+            
+            container.innerHTML = '';
+            
+            if (workingEmployees.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center py-8 text-gray-500">No employees worked today</div>';
+                return;
+            }
+            
+            workingEmployees.forEach(employee => {
+                const card = document.createElement('div');
+                card.className = `bg-gradient-to-br ${employee.isPaid ? 'from-green-50 to-green-100 border-green-200' : 'from-blue-50 to-purple-100 border-blue-200'} border-2 rounded-lg p-6 relative`;
+                
+                card.innerHTML = `
+                    ${employee.isPaid ? '<div class="absolute top-2 right-2 text-green-600 text-xl">✅</div>' : ''}
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800">${employee.name}</h3>
+                            <p class="text-sm text-gray-600">${employee.position}</p>
+                            <p class="text-xs text-gray-500">${employee.customers.length} customer(s)</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold ${employee.isPaid ? 'text-green-600' : 'text-purple-600'}">
+                                ₱${employee.totalEarnings.toLocaleString()}
+                            </div>
+                            <div class="text-xs text-gray-500">Total Earnings</div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Revenue Generated:</span>
+                            <span class="font-semibold">₱${employee.totalRevenue.toLocaleString()}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Commission (${employee.fixedRate ? 'Fixed' : employee.rate + '%'}):</span>
+                            <span class="font-semibold text-blue-600">₱${employee.commission.toLocaleString()}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Tips Received:</span>
+                            <span class="font-semibold text-green-600">₱${employee.tips.toLocaleString()}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Daily Allowance:</span>
+                            <span class="font-semibold text-orange-600">₱${employee.allowance.toLocaleString()}</span>
+                        </div>
+                    </div>
+                    
+                    ${employee.isPaid ? 
+                        `<div class="text-center">
+                            <div class="text-sm text-green-600 font-semibold">✅ Paid</div>
+                            <div class="text-xs text-gray-500">${new Date(employee.payoutTime).toLocaleString()}</div>
+                            <div class="text-xs text-gray-500">${employee.payoutMethod}</div>
+                        </div>` :
+                        `<button onclick="openIndividualPayoutModal('${employee.name}')" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-2 rounded-lg hover:from-blue-700 hover:to-purple-700 font-semibold">
+                            💰 Process Payout
+                        </button>`
+                    }
+                `;
+                
+                container.appendChild(card);
+            });
+            
+            // Update total payouts
+            const totalPayouts = workingEmployees.reduce((sum, e) => sum + e.totalEarnings, 0);
+            document.getElementById('totalPayouts').textContent = `₱${totalPayouts.toLocaleString()}`;
+        }
+
+        function renderPayoutBreakdown() {
+            const container = document.getElementById('payoutBreakdown');
+            if (!container) return;
+            
+            const earnings = calculateEmployeeEarnings();
+            const workingEmployees = Object.values(earnings).filter(e => e.customers.length > 0);
+            
+            container.innerHTML = '';
+            
+            if (workingEmployees.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No employee earnings to show</div>';
+                return;
+            }
+            
+            workingEmployees.forEach(employee => {
+                const section = document.createElement('div');
+                section.className = 'bg-gray-50 rounded-lg p-4';
+                
+                section.innerHTML = `
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="text-lg font-bold">${employee.name} - ${employee.position}</h4>
+                        <div class="text-lg font-bold ${employee.isPaid ? 'text-green-600' : 'text-purple-600'}">
+                            ₱${employee.totalEarnings.toLocaleString()} ${employee.isPaid ? '✅' : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        ${employee.customers.map(customer => `
+                            <div class="flex justify-between items-center text-sm bg-white p-2 rounded">
+                                <div>
+                                    <span class="font-semibold">${customer.name}</span>
+                                    <span class="text-gray-500">• ${customer.services.map(s => s.name).join(', ')}</span>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-semibold">₱${customer.amount.toLocaleString()}</div>
+                                    <div class="text-xs text-gray-500">
+                                        Commission: ₱${customer.commission.toLocaleString()}
+                                        ${customer.tip > 0 ? ` • Tip: ₱${customer.tip.toLocaleString()}` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <div class="mt-3 pt-3 border-t border-gray-200">
+                        <div class="grid grid-cols-4 gap-4 text-sm">
+                            <div class="text-center">
+                                <div class="font-semibold text-blue-600">₱${employee.commission.toLocaleString()}</div>
+                                <div class="text-xs text-gray-500">Commission</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="font-semibold text-green-600">₱${employee.tips.toLocaleString()}</div>
+                                <div class="text-xs text-gray-500">Tips</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="font-semibold text-orange-600">₱${employee.allowance.toLocaleString()}</div>
+                                <div class="text-xs text-gray-500">Allowance</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="font-semibold text-purple-600">₱${employee.totalEarnings.toLocaleString()}</div>
+                                <div class="text-xs text-gray-500">Total</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(section);
+            });
+        }
+
+        function openIndividualPayoutModal(employeeName) {
+            const earnings = calculateEmployeeEarnings();
+            currentPayoutEmployee = earnings[employeeName];
+            
+            if (!currentPayoutEmployee) return;
+            
+            document.getElementById('individualPayoutDetails').innerHTML = `
+                <div class="bg-gradient-to-br from-blue-50 to-purple-100 p-4 rounded-lg">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h4 class="text-xl font-bold">${currentPayoutEmployee.name}</h4>
+                            <p class="text-gray-600">${currentPayoutEmployee.position}</p>
+                            <p class="text-sm text-gray-500">${currentPayoutEmployee.customers.length} customers served</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-3xl font-bold text-purple-600">₱${currentPayoutEmployee.totalEarnings.toLocaleString()}</div>
+                            <div class="text-sm text-gray-500">Total Payout</div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <div class="text-lg font-bold text-blue-600">₱${currentPayoutEmployee.commission.toLocaleString()}</div>
+                            <div class="text-xs text-gray-500">Commission</div>
+                        </div>
+                        <div>
+                            <div class="text-lg font-bold text-green-600">₱${currentPayoutEmployee.tips.toLocaleString()}</div>
+                            <div class="text-xs text-gray-500">Tips</div>
+                        </div>
+                        <div>
+                            <div class="text-lg font-bold text-orange-600">₱${currentPayoutEmployee.allowance.toLocaleString()}</div>
+                            <div class="text-xs text-gray-500">Allowance</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <div class="text-sm font-semibold mb-2">Revenue Generated: ₱${currentPayoutEmployee.totalRevenue.toLocaleString()}</div>
+                        <div class="text-xs text-gray-600">
+                            ${currentPayoutEmployee.customers.map(c => `${c.name} (₱${c.amount.toLocaleString()})`).join(' • ')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('payoutMethod').value = 'Cash';
+            document.getElementById('payoutNotes').value = '';
+            
+            document.getElementById('individualPayoutModal').classList.remove('hidden');
+            document.getElementById('individualPayoutModal').classList.add('flex');
+        }
+
+        function closeIndividualPayoutModal() {
+            document.getElementById('individualPayoutModal').classList.add('hidden');
+            document.getElementById('individualPayoutModal').classList.remove('flex');
+            currentPayoutEmployee = null;
+        }
+
+        function processIndividualPayout() {
+            if (!currentPayoutEmployee) return;
+            
+            const method = document.getElementById('payoutMethod').value;
+            const notes = document.getElementById('payoutNotes').value.trim();
+            
+            // Update payout status
+            currentPayoutEmployee.isPaid = true;
+            currentPayoutEmployee.payoutTime = new Date().toISOString();
+            currentPayoutEmployee.payoutMethod = method;
+            currentPayoutEmployee.payoutNotes = notes;
+            
+            // Save to localStorage
+            const payoutData = JSON.parse(localStorage.getItem(`salon_payouts_${currentDate}`) || '{}');
+            payoutData[currentPayoutEmployee.name] = {
+                isPaid: true,
+                payoutTime: currentPayoutEmployee.payoutTime,
+                payoutMethod: method,
+                payoutNotes: notes,
+                totalEarnings: currentPayoutEmployee.totalEarnings,
+                commission: currentPayoutEmployee.commission,
+                tips: currentPayoutEmployee.tips,
+                allowance: currentPayoutEmployee.allowance
+            };
+            
+            localStorage.setItem(`salon_payouts_${currentDate}`, JSON.stringify(payoutData));
+            
+            updateAllDisplays();
+            closeIndividualPayoutModal();
+            
+            showNotification(`✅ Payout processed for ${currentPayoutEmployee.name} - ₱${currentPayoutEmployee.totalEarnings.toLocaleString()}`, 'success');
+        }
+
+        function markAllPaid() {
+            const earnings = calculateEmployeeEarnings();
+            const workingEmployees = Object.values(earnings).filter(e => e.customers.length > 0 && !e.isPaid);
+            
+            if (workingEmployees.length === 0) {
+                showNotification('All employees are already paid!', 'info');
+                return;
+            }
+            
+            const confirmed = confirm(`Mark all ${workingEmployees.length} employees as paid?\n\nThis will mark them as paid via Cash.`);
+            if (!confirmed) return;
+            
+            const payoutData = JSON.parse(localStorage.getItem(`salon_payouts_${currentDate}`) || '{}');
+            const currentTime = new Date().toISOString();
+            
+            workingEmployees.forEach(employee => {
+                payoutData[employee.name] = {
+                    isPaid: true,
+                    payoutTime: currentTime,
+                    payoutMethod: 'Cash',
+                    payoutNotes: 'Bulk payout - marked all as paid',
+                    totalEarnings: employee.totalEarnings,
+                    commission: employee.commission,
+                    tips: employee.tips,
+                    allowance: employee.allowance
+                };
+            });
+            
+            localStorage.setItem(`salon_payouts_${currentDate}`, JSON.stringify(payoutData));
+            
+            updateAllDisplays();
+            showNotification(`✅ All ${workingEmployees.length} employees marked as paid!`, 'success');
+        }
+
+        function generatePayoutReport() {
+            const earnings = calculateEmployeeEarnings();
+            const workingEmployees = Object.values(earnings).filter(e => e.customers.length > 0);
+            
+            if (workingEmployees.length === 0) {
+                showNotification('No employee earnings to report', 'error');
+                return;
+            }
+            
+            const totalPayouts = workingEmployees.reduce((sum, e) => sum + e.totalEarnings, 0);
+            const totalCommissions = workingEmployees.reduce((sum, e) => sum + e.commission, 0);
+            const totalTips = workingEmployees.reduce((sum, e) => sum + e.tips, 0);
+            const totalAllowances = workingEmployees.reduce((sum, e) => sum + e.allowance, 0);
+            const paidEmployees = workingEmployees.filter(e => e.isPaid).length;
+            
+            const report = `
+EMPLOYEE PAYOUT REPORT - ${currentDate}
+=======================================
+Total Employees Worked: ${workingEmployees.length}
+Employees Paid: ${paidEmployees}
+Pending Payouts: ${workingEmployees.length - paidEmployees}
+
+PAYOUT SUMMARY:
+Total Payouts: ₱${totalPayouts.toLocaleString()}
+Total Commissions: ₱${totalCommissions.toLocaleString()}
+Total Tips: ₱${totalTips.toLocaleString()}
+Total Allowances: ₱${totalAllowances.toLocaleString()}
+
+INDIVIDUAL BREAKDOWN:
+${workingEmployees.map(emp => 
+    `${emp.name} (${emp.position}):
+  Customers: ${emp.customers.length}
+  Revenue Generated: ₱${emp.totalRevenue.toLocaleString()}
+  Commission: ₱${emp.commission.toLocaleString()}
+  Tips: ₱${emp.tips.toLocaleString()}
+  Allowance: ₱${emp.allowance.toLocaleString()}
+  Total Earnings: ₱${emp.totalEarnings.toLocaleString()}
+  Status: ${emp.isPaid ? '✅ PAID' : '❌ PENDING'}
+  ${emp.isPaid ? `Paid via: ${emp.payoutMethod} at ${new Date(emp.payoutTime).toLocaleString()}` : ''}`
+).join('\n\n')}
+            `;
+            
+            console.log(report);
+            showNotification('Payout report generated! Check console.', 'success');
+        }
+
+        function exportPayoutData() {
+            const earnings = calculateEmployeeEarnings();
+            const workingEmployees = Object.values(earnings).filter(e => e.customers.length > 0);
+            
+            if (workingEmployees.length === 0) {
+                showNotification('No payout data to export', 'error');
+                return;
+            }
+            
+            const exportData = {
+                date: currentDate,
+                totalEmployees: workingEmployees.length,
+                totalPayouts: workingEmployees.reduce((sum, e) => sum + e.totalEarnings, 0),
+                employees: workingEmployees.map(emp => ({
+                    name: emp.name,
+                    position: emp.position,
+                    customersServed: emp.customers.length,
+                    revenueGenerated: emp.totalRevenue,
+                    commission: emp.commission,
+                    tips: emp.tips,
+                    allowance: emp.allowance,
+                    totalEarnings: emp.totalEarnings,
+                    isPaid: emp.isPaid,
+                    payoutMethod: emp.payoutMethod,
+                    payoutTime: emp.payoutTime,
+                    payoutNotes: emp.payoutNotes,
+                    customerDetails: emp.customers
+                }))
+            };
+            
+            const dataStr = JSON.stringify(exportData, null, 2);
+            console.log('PAYOUT DATA EXPORT:', dataStr);
+            
+            showNotification('Payout data exported! Check console for JSON data.', 'success');
+        }
+
+        function updateQuickStats() {
+            const waiting = customers.filter(c => c.status === 'waiting').length;
+            const inService = customers.filter(c => c.status === 'in-service').length;
+            const readyPayment = customers.filter(c => c.status === 'ready-payment').length;
+            const completed = customers.filter(c => c.status === 'completed').length;
+            
+            document.getElementById('quickWaiting').textContent = waiting;
+            document.getElementById('quickInService').textContent = inService;
+            document.getElementById('quickReadyPayment').textContent = readyPayment;
+            document.getElementById('quickCompleted').textContent = completed;
+        }
+
+        function updateTodayStats() {
+            const completedCustomers = customers.filter(c => c.status === 'completed');
+            const totalRevenue = completedCustomers.reduce((sum, c) => sum + c.totalAmount + (c.tipAmount || 0), 0);
+            const totalServices = completedCustomers.reduce((sum, c) => sum + c.services.length, 0);
+            
+            document.getElementById('todayRevenue').textContent = `₱${totalRevenue.toLocaleString()}`;
+            document.getElementById('todayCustomers').textContent = completedCustomers.length;
+            document.getElementById('todayServices').textContent = totalServices;
+        }
+
+        // Data Management
+        function saveCustomerData() {
+            localStorage.setItem(`salon_customers_${currentDate}`, JSON.stringify(customers));
+        }
+
+        function saveStaffData() {
+            localStorage.setItem('salon_staff', JSON.stringify(staff));
+        }
+
+        function loadStaffData() {
+            const savedStaff = localStorage.getItem('salon_staff');
+            if (savedStaff) {
+                staff = JSON.parse(savedStaff);
+            }
+        }
+
+        // Report Functions
+        function generateDailyReport() {
+            const reportCustomers = getCustomersForReportDate();
+            const completedCustomers = reportCustomers.filter(c => c.status === 'completed');
+            const totalRevenue = completedCustomers.reduce((sum, c) => sum + c.totalAmount, 0);
+            const totalTips = completedCustomers.reduce((sum, c) => sum + (c.tipAmount || 0), 0);
+            const totalCommissions = completedCustomers.reduce((sum, c) => sum + (c.commission || 0), 0);
+            
+            const dateDisplay = reportDateRange || new Date(reportDate).toLocaleDateString();
+            
+            const report = `DAILY REPORT - ${dateDisplay}
+================================
+Total Customers: ${completedCustomers.length}
+Total Revenue: ₱${totalRevenue.toLocaleString()}
+Total Tips: ₱${totalTips.toLocaleString()}
+Total Commissions: ₱${totalCommissions.toLocaleString()}
+Net Revenue: ₱${(totalRevenue + totalTips - totalCommissions).toLocaleString()}
+
+PAYMENT METHODS:
+${getPaymentMethodBreakdown(completedCustomers)}
+
+CUSTOMER DETAILS:
+${completedCustomers.map(c => 
+    `${c.name} - ₱${c.totalAmount.toLocaleString()} (${c.assignedStaff}) - ${c.paymentMethod}`
+).join('\n')}`;
+            
+            displayReport('📊 Daily Report', report);
+            showNotification('Daily report generated!', 'success');
+        }
+
+        function generateStaffReport() {
+            const reportCustomers = getCustomersForReportDate();
+            const completedCustomers = reportCustomers.filter(c => c.status === 'completed');
+            const staffEarnings = {};
+            
+            completedCustomers.forEach(customer => {
+                const staffName = customer.assignedStaff;
+                if (!staffEarnings[staffName]) {
+                    staffEarnings[staffName] = {
+                        customers: 0,
+                        revenue: 0,
+                        commission: 0,
+                        tips: 0
+                    };
+                }
+                
+                staffEarnings[staffName].customers++;
+                staffEarnings[staffName].revenue += customer.totalAmount;
+                staffEarnings[staffName].commission += customer.commission || 0;
+                staffEarnings[staffName].tips += customer.tipAmount || 0;
+            });
+            
+            const dateDisplay = reportDateRange || new Date(reportDate).toLocaleDateString();
+            
+            const report = `STAFF PERFORMANCE REPORT - ${dateDisplay}
+=========================================
+${Object.entries(staffEarnings).map(([name, data]) => 
+    `${name}:
+  Customers: ${data.customers}
+  Revenue Generated: ₱${data.revenue.toLocaleString()}
+  Commission Earned: ₱${data.commission.toLocaleString()}
+  Tips Received: ₱${data.tips.toLocaleString()}
+  Total Earnings: ₱${(data.commission + data.tips).toLocaleString()}`
+).join('\n\n')}`;
+            
+            displayReport('👥 Staff Performance Report', report);
+            showNotification('Staff report generated!', 'success');
+        }
+
+        function generateServiceReport() {
+            const reportCustomers = getCustomersForReportDate();
+            const completedCustomers = reportCustomers.filter(c => c.status === 'completed');
+            const serviceStats = {};
+            
+            completedCustomers.forEach(customer => {
+                customer.services.forEach(service => {
+                    if (!serviceStats[service.name]) {
+                        serviceStats[service.name] = {
+                            count: 0,
+                            revenue: 0
+                        };
+                    }
+                    serviceStats[service.name].count++;
+                    serviceStats[service.name].revenue += service.price;
+                });
+            });
+            
+            const sortedServices = Object.entries(serviceStats)
+                .sort((a, b) => b[1].count - a[1].count);
+            
+            const totalServices = sortedServices.reduce((sum, [, data]) => sum + data.count, 0);
+            const totalRevenue = sortedServices.reduce((sum, [, data]) => sum + data.revenue, 0);
+            
+            const dateDisplay = reportDateRange || new Date(reportDate).toLocaleDateString();
+            
+            const report = `SERVICE POPULARITY REPORT - ${dateDisplay}
+==========================================
+Total Services Performed: ${totalServices}
+Total Service Revenue: ₱${totalRevenue.toLocaleString()}
+
+SERVICES BY POPULARITY:
+${sortedServices.map(([service, data]) => 
+    `${service}: ${data.count} times - ₱${data.revenue.toLocaleString()} (${totalServices > 0 ? ((data.count / totalServices) * 100).toFixed(1) : 0}%)`
+).join('\n')}`;
+            
+            displayReport('💅 Service Popularity Report', report);
+            showNotification('Service report generated!', 'success');
+        }
+
+        function generateCustomerReport() {
+            const reportCustomers = getCustomersForReportDate();
+            const allCustomers = reportCustomers.length;
+            const completed = reportCustomers.filter(c => c.status === 'completed').length;
+            const waiting = reportCustomers.filter(c => c.status === 'waiting').length;
+            const inService = reportCustomers.filter(c => c.status === 'in-service').length;
+            const readyPayment = reportCustomers.filter(c => c.status === 'ready-payment').length;
+            const avgWaitTime = calculateAverageWaitTime(reportCustomers);
+            const avgServiceTime = calculateAverageServiceTime(reportCustomers);
+            
+            const dateDisplay = reportDateRange || new Date(reportDate).toLocaleDateString();
+            
+            const report = `CUSTOMER EXPERIENCE REPORT - ${dateDisplay}
+===========================================
+Total Customers: ${allCustomers}
+Completed Services: ${completed}
+Currently Waiting: ${waiting}
+In Service: ${inService}
+Ready for Payment: ${readyPayment}
+
+PERFORMANCE METRICS:
+Completion Rate: ${allCustomers > 0 ? ((completed / allCustomers) * 100).toFixed(1) : 0}%
+Average Wait Time: ${avgWaitTime} minutes
+Average Service Time: ${avgServiceTime} minutes
+
+CUSTOMER STATUS BREAKDOWN:
+✅ Completed: ${completed} (${allCustomers > 0 ? ((completed / allCustomers) * 100).toFixed(1) : 0}%)
+⏳ Waiting: ${waiting} (${allCustomers > 0 ? ((waiting / allCustomers) * 100).toFixed(1) : 0}%)
+🔧 In Service: ${inService} (${allCustomers > 0 ? ((inService / allCustomers) * 100).toFixed(1) : 0}%)
+💳 Ready Payment: ${readyPayment} (${allCustomers > 0 ? ((readyPayment / allCustomers) * 100).toFixed(1) : 0}%)`;
+            
+            displayReport('👤 Customer Experience Report', report);
+            showNotification('Customer report generated!', 'success');
+        }
+
+        function getCustomersForReportDate() {
+            if (reportDateRange) {
+                // Handle week range
+                const [startDate, endDate] = reportDateRange.split(' to ');
+                const allCustomers = [];
+                
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                
+                for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                    const dateStr = d.toISOString().split('T')[0];
+                    const dayData = localStorage.getItem(`salon_customers_${dateStr}`);
+                    if (dayData) {
+                        allCustomers.push(...JSON.parse(dayData));
+                    }
+                }
+                
+                return allCustomers;
+            } else {
+                // Single date
+                const savedData = localStorage.getItem(`salon_customers_${reportDate}`);
+                return savedData ? JSON.parse(savedData) : [];
+            }
+        }
+
+        function getPaymentMethodBreakdown(completedCustomers) {
+            const methods = {};
+            
+            completedCustomers.forEach(customer => {
+                const method = customer.paymentMethod || 'Unknown';
+                methods[method] = (methods[method] || 0) + customer.totalAmount;
+            });
+            
+            return Object.entries(methods)
+                .map(([method, amount]) => `${method}: ₱${amount.toLocaleString()}`)
+                .join('\n');
+        }
+
+        function calculateAverageWaitTime(reportCustomers) {
+            const completedCustomers = reportCustomers.filter(c => c.status === 'completed' && c.serviceStartTime);
+            if (completedCustomers.length === 0) return 0;
+            
+            const totalWaitTime = completedCustomers.reduce((sum, customer) => {
+                const waitTime = (new Date(customer.serviceStartTime) - new Date(customer.checkinTime)) / 60000;
+                return sum + waitTime;
+            }, 0);
+            
+            return Math.round(totalWaitTime / completedCustomers.length);
+        }
+
+        function calculateAverageServiceTime(reportCustomers) {
+            const completedCustomers = reportCustomers.filter(c => c.status === 'completed' && c.serviceEndTime && c.serviceStartTime);
+            if (completedCustomers.length === 0) return 0;
+            
+            const totalServiceTime = completedCustomers.reduce((sum, customer) => {
+                const serviceTime = (new Date(customer.serviceEndTime) - new Date(customer.serviceStartTime)) / 60000;
+                return sum + serviceTime;
+            }, 0);
+            
+            return Math.round(totalServiceTime / completedCustomers.length);
+        }
+
+        // Report Display Functions
+        function displayReport(title, content) {
+            currentReportData = content;
+            document.getElementById('reportTitle').textContent = title;
+            document.getElementById('reportContent').textContent = content;
+            document.getElementById('reportDisplayArea').classList.remove('hidden');
+            
+            // Scroll to report
+            document.getElementById('reportDisplayArea').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeReport() {
+            document.getElementById('reportDisplayArea').classList.add('hidden');
+            currentReportData = '';
+        }
+
+        function downloadReport() {
+            if (!currentReportData) {
+                showNotification('No report to download', 'error');
+                return;
+            }
+            
+            const title = document.getElementById('reportTitle').textContent;
+            const filename = `${title.replace(/[^a-zA-Z0-9]/g, '_')}_${currentDate}.txt`;
+            
+            const blob = new Blob([currentReportData], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            showNotification('Report downloaded!', 'success');
+        }
+
+        function printReport() {
+            if (!currentReportData) {
+                showNotification('No report to print', 'error');
+                return;
+            }
+            
+            const title = document.getElementById('reportTitle').textContent;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>${title}</title>
+                    <style>
+                        body { font-family: monospace; margin: 20px; }
+                        pre { white-space: pre-wrap; }
+                    </style>
+                </head>
+                <body>
+                    <h2>${title}</h2>
+                    <pre>${currentReportData}</pre>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+            
+            showNotification('Report sent to printer!', 'success');
+        }
+
+        // Customer Logbook Functions
+        function loadAllCustomersData() {
+            allCustomersData = [];
+            
+            // Get all dates from localStorage
+            const keys = Object.keys(localStorage);
+            const customerKeys = keys.filter(key => key.startsWith('salon_customers_'));
+            
+            customerKeys.forEach(key => {
+                const dateStr = key.replace('salon_customers_', '');
+                const dayData = localStorage.getItem(key);
+                if (dayData) {
+                    const dayCustomers = JSON.parse(dayData);
+                    dayCustomers.forEach(customer => {
+                        customer.visitDate = dateStr;
+                        allCustomersData.push(customer);
+                    });
+                }
+            });
+            
+            // Process customer data to create consolidated records
+            processCustomerData();
+        }
+
+        function processCustomerData() {
+            const customerMap = new Map();
+            
+            allCustomersData.forEach(visit => {
+                const key = visit.phone || visit.name.toLowerCase();
+                
+                if (!customerMap.has(key)) {
+                    customerMap.set(key, {
+                        name: visit.name,
+                        phone: visit.phone || '',
+                        firstVisit: visit.visitDate,
+                        lastVisit: visit.visitDate,
+                        totalVisits: 0,
+                        totalSpent: 0,
+                        visits: [],
+                        services: new Map(),
+                        notes: [],
+                        preferredStaff: new Map()
+                    });
+                }
+                
+                const customer = customerMap.get(key);
+                
+                // Update visit info
+                customer.totalVisits++;
+                if (visit.status === 'completed') {
+                    customer.totalSpent += visit.totalAmount + (visit.tipAmount || 0);
+                }
+                
+                // Track visit details
+                customer.visits.push({
+                    date: visit.visitDate,
+                    services: visit.services,
+                    amount: visit.totalAmount,
+                    tip: visit.tipAmount || 0,
+                    staff: visit.assignedStaff,
+                    status: visit.status,
+                    paymentMethod: visit.paymentMethod,
+                    notes: visit.notes
+                });
+                
+                // Track service preferences
+                visit.services.forEach(service => {
+                    const serviceName = service.name;
+                    customer.services.set(serviceName, (customer.services.get(serviceName) || 0) + 1);
+                });
+                
+                // Track preferred staff
+                if (visit.assignedStaff) {
+                    customer.preferredStaff.set(visit.assignedStaff, (customer.preferredStaff.get(visit.assignedStaff) || 0) + 1);
+                }
+                
+                // Update date ranges
+                if (visit.visitDate < customer.firstVisit) customer.firstVisit = visit.visitDate;
+                if (visit.visitDate > customer.lastVisit) customer.lastVisit = visit.visitDate;
+                
+                // Add visit notes if any
+                if (visit.notes) {
+                    customer.notes.push({
+                        date: visit.visitDate,
+                        type: 'visit',
+                        content: visit.notes,
+                        staff: visit.assignedStaff
+                    });
+                }
+            });
+            
+            // Convert map to array and sort by last visit
+            filteredCustomers = Array.from(customerMap.values())
+                .sort((a, b) => new Date(b.lastVisit) - new Date(a.lastVisit));
+            
+            // Load additional notes from localStorage
+            loadCustomerNotes();
+        }
+
+        function loadCustomerNotes() {
+            const notesData = localStorage.getItem('salon_customer_notes');
+            if (notesData) {
+                const notes = JSON.parse(notesData);
+                
+                filteredCustomers.forEach(customer => {
+                    const customerKey = customer.phone || customer.name.toLowerCase();
+                    if (notes[customerKey]) {
+                        customer.notes.push(...notes[customerKey]);
+                        customer.notes.sort((a, b) => new Date(b.date) - new Date(a.date));
+                    }
+                });
+            }
+        }
+
+        function updateCustomerLogbook() {
+            updateCustomerStats();
+            renderCustomerLogbook();
+        }
+
+        function updateCustomerStats() {
+            const total = filteredCustomers.length;
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            
+            const recent = filteredCustomers.filter(c => 
+                new Date(c.lastVisit) >= thirtyDaysAgo
+            ).length;
+            
+            const frequent = filteredCustomers.filter(c => c.totalVisits >= 3).length;
+            
+            const avgSpending = total > 0 ? 
+                filteredCustomers.reduce((sum, c) => sum + c.totalSpent, 0) / total : 0;
+            
+            document.getElementById('totalCustomers').textContent = total;
+            document.getElementById('recentCustomers').textContent = recent;
+            document.getElementById('frequentCustomers').textContent = frequent;
+            document.getElementById('avgSpending').textContent = `₱${Math.round(avgSpending).toLocaleString()}`;
+        }
+
+        function filterCustomers() {
+            const searchTerm = document.getElementById('customerSearch').value.toLowerCase();
+            const filter = document.getElementById('visitFilter').value;
+            
+            // Start with all customers
+            let filtered = Array.from(filteredCustomers);
+            
+            // Apply search filter
+            if (searchTerm) {
+                filtered = filtered.filter(customer => 
+                    customer.name.toLowerCase().includes(searchTerm) ||
+                    customer.phone.includes(searchTerm)
+                );
+            }
+            
+            // Apply visit filter
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            
+            switch (filter) {
+                case 'recent':
+                    filtered = filtered.filter(c => new Date(c.lastVisit) >= thirtyDaysAgo);
+                    break;
+                case 'frequent':
+                    filtered = filtered.filter(c => c.totalVisits >= 3);
+                    break;
+                case 'new':
+                    filtered = filtered.filter(c => c.totalVisits === 1);
+                    break;
+            }
+            
+            // Update display
+            currentPage = 1;
+            renderCustomerLogbook(filtered);
+        }
+
+        function renderCustomerLogbook(customersToShow = filteredCustomers) {
+            const container = document.getElementById('customerLogbookList');
+            
+            if (customersToShow.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">No customers found</div>';
+                return;
+            }
+            
+            // Pagination
+            const startIndex = (currentPage - 1) * customersPerPage;
+            const endIndex = startIndex + customersPerPage;
+            const pageCustomers = customersToShow.slice(startIndex, endIndex);
+            
+            container.innerHTML = '';
+            
+            pageCustomers.forEach(customer => {
+                const daysSinceLastVisit = Math.floor(
+                    (new Date() - new Date(customer.lastVisit)) / (1000 * 60 * 60 * 24)
+                );
+                
+                const mostUsedService = customer.services.size > 0 ? 
+                    Array.from(customer.services.entries()).sort((a, b) => b[1] - a[1])[0][0] : 'None';
+                
+                const preferredStaff = customer.preferredStaff.size > 0 ?
+                    Array.from(customer.preferredStaff.entries()).sort((a, b) => b[1] - a[1])[0][0] : 'None';
+                
+                const card = document.createElement('div');
+                card.className = 'customer-card bg-white border rounded-lg p-4 hover:shadow-lg transition-all cursor-pointer';
+                card.onclick = () => openCustomerDetailsModal(customer);
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800">${customer.name}</h3>
+                            <p class="text-sm text-gray-600">${customer.phone || 'No phone number'}</p>
+                            <p class="text-xs text-gray-500">
+                                ${daysSinceLastVisit === 0 ? 'Visited today' : 
+                                  daysSinceLastVisit === 1 ? 'Visited yesterday' :
+                                  `Last visit: ${daysSinceLastVisit} days ago`}
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-lg font-bold text-green-600">₱${customer.totalSpent.toLocaleString()}</div>
+                            <div class="text-sm text-gray-500">${customer.totalVisits} visit${customer.totalVisits !== 1 ? 's' : ''}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <span class="text-gray-600">Favorite Service:</span>
+                            <div class="font-semibold text-purple-600">${mostUsedService}</div>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Preferred Staff:</span>
+                            <div class="font-semibold text-blue-600">${preferredStaff}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3 flex justify-between items-center">
+                        <div class="text-xs text-gray-500">
+                            First visit: ${new Date(customer.firstVisit).toLocaleDateString()}
+                        </div>
+                        <div class="flex gap-2">
+                            ${customer.phone ? 
+                                `<button onclick="event.stopPropagation(); contactCustomer('${customer.phone}')" class="text-green-600 hover:bg-green-50 p-1 rounded">📞</button>` : 
+                                ''
+                            }
+                            <button onclick="event.stopPropagation(); openCustomerDetailsModal(customer)" class="text-blue-600 hover:bg-blue-50 p-1 rounded">👁️</button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+            
+            // Render pagination
+            renderLogbookPagination(customersToShow.length);
+        }
+
+        function renderLogbookPagination(totalCustomers) {
+            const container = document.getElementById('logbookPagination');
+            const totalPages = Math.ceil(totalCustomers / customersPerPage);
+            
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let paginationHTML = '';
+            
+            // Previous button
+            if (currentPage > 1) {
+                paginationHTML += `<button onclick="changePage(${currentPage - 1})" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">‹ Previous</button>`;
+            }
+            
+            // Page numbers
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage) {
+                    paginationHTML += `<button class="px-3 py-1 bg-blue-600 text-white rounded">${i}</button>`;
+                } else {
+                    paginationHTML += `<button onclick="changePage(${i})" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">${i}</button>`;
+                }
+            }
+            
+            // Next button
+            if (currentPage < totalPages) {
+                paginationHTML += `<button onclick="changePage(${currentPage + 1})" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Next ›</button>`;
+            }
+            
+            container.innerHTML = paginationHTML;
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            filterCustomers();
+        }
+
+        function openCustomerDetailsModal(customer) {
+            currentCustomerDetails = customer;
+            
+            document.getElementById('customerDetailsName').textContent = customer.name;
+            
+            // Basic Info
+            document.getElementById('customerBasicInfo').innerHTML = `
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Name:</span>
+                    <span class="font-semibold">${customer.name}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Phone:</span>
+                    <span class="font-semibold">${customer.phone || 'Not provided'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Facebook:</span>
+                    <span class="font-semibold">${customer.facebook || 'Not provided'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Instagram:</span>
+                    <span class="font-semibold">${customer.instagram || 'Not provided'}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Customer Since:</span>
+                    <span class="font-semibold">${new Date(customer.firstVisit).toLocaleDateString()}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600">Last Visit:</span>
+                    <span class="font-semibold">${new Date(customer.lastVisit).toLocaleDateString()}</span>
+                </div>
+            `;
+            
+            // Stats
+            const avgSpending = customer.totalVisits > 0 ? customer.totalSpent / customer.totalVisits : 0;
+            document.getElementById('customerStats').innerHTML = `
+                <div class="text-center">
+                    <div class="text-xl font-bold text-blue-600">${customer.totalVisits}</div>
+                    <div class="text-xs text-gray-500">Total Visits</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xl font-bold text-green-600">₱${customer.totalSpent.toLocaleString()}</div>
+                    <div class="text-xs text-gray-500">Total Spent</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xl font-bold text-purple-600">₱${Math.round(avgSpending).toLocaleString()}</div>
+                    <div class="text-xs text-gray-500">Avg per Visit</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xl font-bold text-orange-600">${customer.services.size}</div>
+                    <div class="text-xs text-gray-500">Different Services</div>
+                </div>
+            `;
+            
+            // Preferences
+            const topServices = Array.from(customer.services.entries())
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5);
+            
+            const topStaff = Array.from(customer.preferredStaff.entries())
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3);
+            
+            document.getElementById('customerPreferences').innerHTML = `
+                <div class="mb-3">
+                    <div class="text-sm font-semibold mb-1">Favorite Services:</div>
+                    ${topServices.map(([service, count]) => 
+                        `<div class="text-sm text-gray-600">• ${service} (${count} times)</div>`
+                    ).join('')}
+                </div>
+                <div>
+                    <div class="text-sm font-semibold mb-1">Preferred Staff:</div>
+                    ${topStaff.map(([staff, count]) => 
+                        `<div class="text-sm text-gray-600">• ${staff} (${count} times)</div>`
+                    ).join('')}
+                </div>
+            `;
+            
+            // Visit History
+            const sortedVisits = customer.visits.sort((a, b) => new Date(b.date) - new Date(a.date));
+            document.getElementById('customerVisitHistory').innerHTML = sortedVisits.map(visit => `
+                <div class="bg-white p-3 rounded border">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="font-semibold">${new Date(visit.date).toLocaleDateString()}</div>
+                        <div class="text-right">
+                            <div class="font-bold text-green-600">₱${visit.amount.toLocaleString()}</div>
+                            ${visit.tip > 0 ? `<div class="text-xs text-gray-500">+₱${visit.tip} tip</div>` : ''}
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-600 mb-1">
+                        Services: ${visit.services.map(s => s.name).join(', ')}
+                    </div>
+                    <div class="text-xs text-gray-500">
+                        Staff: ${visit.staff || 'Not assigned'} • 
+                        Payment: ${visit.paymentMethod || 'N/A'} • 
+                        Status: ${visit.status}
+                    </div>
+                    ${visit.notes ? `<div class="text-xs text-blue-600 mt-1">Note: ${visit.notes}</div>` : ''}
+                </div>
+            `).join('');
+            
+            // Notes
+            document.getElementById('customerNotes').innerHTML = customer.notes.length > 0 ?
+                customer.notes.map(note => `
+                    <div class="bg-white p-2 rounded border">
+                        <div class="flex justify-between items-start mb-1">
+                            <span class="text-xs font-semibold text-${getNoteTypeColor(note.type)}-600">${note.type.toUpperCase()}</span>
+                            <span class="text-xs text-gray-500">${new Date(note.date).toLocaleDateString()}</span>
+                        </div>
+                        <div class="text-sm text-gray-700">${note.content}</div>
+                        ${note.staff ? `<div class="text-xs text-gray-500 mt-1">By: ${note.staff}</div>` : ''}
+                    </div>
+                `).join('') :
+                '<div class="text-center text-gray-500 py-4">No notes added</div>';
+            
+            document.getElementById('customerDetailsModal').classList.remove('hidden');
+            document.getElementById('customerDetailsModal').classList.add('flex');
+        }
+
+        function getNoteTypeColor(type) {
+            const colors = {
+                'general': 'blue',
+                'preference': 'purple',
+                'allergy': 'red',
+                'complaint': 'red',
+                'compliment': 'green',
+                'reminder': 'orange',
+                'visit': 'gray'
+            };
+            return colors[type] || 'gray';
+        }
+
+        function closeCustomerDetailsModal() {
+            document.getElementById('customerDetailsModal').classList.add('hidden');
+            document.getElementById('customerDetailsModal').classList.remove('flex');
+            currentCustomerDetails = null;
+        }
+
+        function contactCustomer(phone = null) {
+            const phoneNumber = phone || currentCustomerDetails?.phone;
+            if (!phoneNumber) {
+                showNotification('No phone number available for this customer', 'error');
+                return;
+            }
+            
+            // Create contact options
+            const message = `Hello ${currentCustomerDetails?.name || 'valued customer'}! This is Lakan & Co. Salon Privé. We hope you're doing well!`;
+            const encodedMessage = encodeURIComponent(message);
+            
+            // Show contact options
+            const confirmed = confirm(`Contact ${currentCustomerDetails?.name || 'customer'} at ${phoneNumber}?\n\nThis will open your default messaging app.`);
+            
+            if (confirmed) {
+                // Try to open SMS/messaging app
+                window.open(`sms:${phoneNumber}?body=${encodedMessage}`, '_blank');
+                showNotification(`Opening message to ${phoneNumber}`, 'success');
+            }
+        }
+
+        function addCustomerNote() {
+            if (!currentCustomerDetails) {
+                showNotification('No customer selected', 'error');
+                return;
+            }
+            
+            document.getElementById('addNoteModal').classList.remove('hidden');
+            document.getElementById('addNoteModal').classList.add('flex');
+        }
+
+        function closeAddNoteModal() {
+            document.getElementById('addNoteModal').classList.add('hidden');
+            document.getElementById('addNoteModal').classList.remove('flex');
+            document.getElementById('addNoteForm').reset();
+        }
+
+        function saveCustomerNote(event) {
+            event.preventDefault();
+            
+            if (!currentCustomerDetails) {
+                showNotification('No customer selected', 'error');
+                return;
+            }
+            
+            const noteType = document.getElementById('noteType').value;
+            const noteContent = document.getElementById('noteContent').value.trim();
+            
+            if (!noteContent) {
+                showNotification('Please enter a note', 'error');
+                return;
+            }
+            
+            const note = {
+                date: new Date().toISOString(),
+                type: noteType,
+                content: noteContent,
+                staff: 'Admin' // You could track which staff member added the note
+            };
+            
+            // Save to localStorage
+            const customerKey = currentCustomerDetails.phone || currentCustomerDetails.name.toLowerCase();
+            const notesData = JSON.parse(localStorage.getItem('salon_customer_notes') || '{}');
+            
+            if (!notesData[customerKey]) {
+                notesData[customerKey] = [];
+            }
+            
+            notesData[customerKey].push(note);
+            localStorage.setItem('salon_customer_notes', JSON.stringify(notesData));
+            
+            // Update current customer data
+            currentCustomerDetails.notes.unshift(note);
+            
+            // Refresh displays
+            loadAllCustomersData();
+            openCustomerDetailsModal(currentCustomerDetails);
+            closeAddNoteModal();
+            
+            showNotification('Note added successfully!', 'success');
+        }
+
+        function exportCustomerData() {
+            if (filteredCustomers.length === 0) {
+                showNotification('No customer data to export', 'error');
+                return;
+            }
+            
+            const exportData = {
+                exportDate: new Date().toISOString(),
+                totalCustomers: filteredCustomers.length,
+                customers: filteredCustomers.map(customer => ({
+                    name: customer.name,
+                    phone: customer.phone,
+                    firstVisit: customer.firstVisit,
+                    lastVisit: customer.lastVisit,
+                    totalVisits: customer.totalVisits,
+                    totalSpent: customer.totalSpent,
+                    averageSpending: customer.totalVisits > 0 ? customer.totalSpent / customer.totalVisits : 0,
+                    favoriteServices: Array.from(customer.services.entries()).sort((a, b) => b[1] - a[1]),
+                    preferredStaff: Array.from(customer.preferredStaff.entries()).sort((a, b) => b[1] - a[1]),
+                    visitHistory: customer.visits,
+                    notes: customer.notes
+                }))
+            };
+            
+            const dataStr = JSON.stringify(exportData, null, 2);
+            console.log('CUSTOMER DATA EXPORT:', dataStr);
+            
+            // Create downloadable file
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `salon_customers_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            showNotification('Customer data exported successfully!', 'success');
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9847b2124425db22',t:'MTc1ODc3MzY3Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
